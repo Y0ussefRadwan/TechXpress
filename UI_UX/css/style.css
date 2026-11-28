@@ -138,3 +138,563 @@ a { color: var(--blue); }
 }
 
 
+
+/* =====================================
+   Responsive Design - TechXpress
+===================================== */
+
+/* Large Screens - Desktop */
+@media (min-width: 1200px) {
+
+    .container {
+        max-width: 1140px;
+    }
+
+    .hero {
+        padding: 70px 50px;
+    }
+
+}
+
+/* Medium Screens - Tablets */
+@media (max-width: 991px) {
+
+    /* Navbar */
+    .search-box {
+        max-width: 100%;
+    }
+
+    /* Hero */
+    .hero {
+        padding: 45px 30px;
+    }
+
+    /* Admin */
+    .admin-side {
+        width: 190px;
+    }
+
+    /* Login */
+    .login-left {
+        padding: 40px 30px;
+    }
+
+}
+
+/* Small Screens - Mobile */
+@media (max-width: 767px) {
+
+    /* General */
+    body {
+        overflow-x: hidden;
+    }
+
+    h1 {
+        font-size: 28px;
+    }
+
+    h2 {
+        font-size: 24px;
+    }
+
+    h3 {
+        font-size: 21px;
+    }
+
+    /* Navbar */
+    .tx-navbar {
+        padding: 10px 0;
+    }
+
+    .search-box {
+        width: 100%;
+        max-width: 100%;
+        margin: 10px 0;
+    }
+
+    /* Hero */
+    .hero {
+        padding: 35px 20px;
+        text-align: center;
+    }
+
+    /* Cards */
+    .tx-card {
+        padding: 14px;
+    }
+
+    .product-img {
+        height: 140px;
+        font-size: 45px;
+    }
+
+    /* Tables */
+    .table {
+        min-width: 550px;
+    }
+
+    /* Footer */
+    .footer-tx {
+        padding: 30px 0 20px;
+    }
+
+    .footer-tx .row {
+        row-gap: 20px;
+    }
+
+    /* Login & Register */
+    .login-left {
+        min-height: 280px;
+        padding: 35px 25px;
+    }
+
+    .register-right {
+        padding: 30px 20px;
+    }
+
+    .register-right .tx-card {
+        max-width: 100%;
+    }
+
+    /* Admin */
+    .admin-side {
+        width: 100%;
+        min-height: auto;
+    }
+
+    /* Page Content */
+    .account-content {
+        padding-top: 20px !important;
+        padding-bottom: 20px !important;
+    }
+
+}
+
+/* Extra Small Screens */
+@media (max-width: 575px) {
+
+    h1 {
+        font-size: 24px;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+
+    h3 {
+        font-size: 19px;
+    }
+
+    /* Buttons */
+    .btn {
+        font-size: 13px;
+    }
+
+    /* Cards */
+    .tx-card {
+        padding: 12px;
+        border-radius: 10px;
+    }
+
+    .product-img {
+        height: 115px;
+        font-size: 38px;
+    }
+
+    /* Hero */
+    .hero {
+        padding: 30px 15px;
+    }
+
+    /* Footer */
+    .footer-tx {
+        text-align: center;
+    }
+
+    .footer-brand {
+        margin-bottom: 10px;
+    }
+
+    /* Login */
+    .login-left {
+        min-height: 240px;
+        padding: 30px 20px;
+    }
+
+    /* Compare */
+    #compareBox {
+        overflow-x: auto;
+    }
+
+}
+
+
+
+/* =====================================
+   Product Details Responsive
+===================================== */
+
+/* Main Product Image */
+.product-main-img {
+    width: 100%;
+    height: 320px;
+    font-size: 140px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
+
+/* Product Thumbnails */
+.product-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.product-thumbs > * {
+    flex-shrink: 0;
+}
+
+/* Product Details */
+.product-details-page {
+    width: 100%;
+}
+
+.product-details-page .row {
+    min-width: 0;
+}
+
+.product-details-page .col-md-6 {
+    min-width: 0;
+}
+
+.product-details-page #productDesc {
+    line-height: 1.6;
+}
+
+/* Product Actions */
+.product-details-page .input-group {
+    width: 130px !important;
+    flex-shrink: 0;
+}
+
+.product-details-page #addToCartBtn {
+    min-width: 0;
+}
+
+.product-details-page #wishBtn {
+    flex-shrink: 0;
+}
+
+/* Specifications Table */
+.product-details-page .tab-content {
+    overflow-x: auto;
+}
+
+.product-details-page .table {
+    min-width: 0;
+}
+
+/* Tablet */
+@media (max-width: 991px) {
+
+    .product-main-img {
+        height: 280px;
+        font-size: 120px;
+    }
+
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+
+    .product-details-page {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .product-main-img {
+        height: 280px;
+        font-size: 110px;
+    }
+
+    .product-thumbs {
+        gap: 8px;
+    }
+
+    .product-details-page .row {
+        --bs-gutter-x: 0;
+        row-gap: 20px !important;
+    }
+
+    .product-details-page .col-md-6 {
+        width: 100%;
+    }
+
+    .product-details-page h2 {
+        font-size: 24px;
+    }
+
+    .product-details-page .fs-3 {
+        font-size: 25px !important;
+    }
+
+    .product-details-page .d-flex.gap-2.mb-2 {
+        flex-wrap: wrap;
+    }
+
+    .product-details-page .input-group {
+        width: 120px !important;
+    }
+
+    .product-details-page #addToCartBtn {
+        flex: 1;
+    }
+
+    .product-details-page #wishBtn {
+        width: 42px;
+    }
+
+    .product-details-page .nav-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    .product-details-page .nav-tabs .nav-link {
+        white-space: nowrap;
+        padding: 8px 12px;
+    }
+
+    .product-details-page #related {
+        row-gap: 12px;
+    }
+
+}
+
+/* Small Mobile */
+@media (max-width: 400px) {
+
+    .product-main-img {
+        height: 230px;
+        font-size: 90px;
+    }
+
+    .product-details-page .input-group {
+        width: 105px !important;
+    }
+
+    .product-details-page .btn {
+        font-size: 13px;
+    }
+
+}
+
+
+
+/* =====================================
+   Admin Dashboard Responsive
+===================================== */
+
+/* Main Layout */
+.admin-layout {
+    min-height: 100vh;
+    width: 100%;
+}
+
+.admin-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.admin-content {
+    min-width: 0;
+}
+
+/* Sidebar */
+.admin-side {
+    width: 220px;
+    min-width: 220px;
+    min-height: 100vh;
+    flex-shrink: 0;
+}
+
+/* Tables */
+.admin-section .table-responsive {
+    width: 100%;
+}
+
+/* Dashboard Cards */
+.admin-section .tx-card {
+    min-width: 0;
+}
+
+/* Products Header */
+#sec-products > .d-flex {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+#sec-products > .d-flex > div {
+    flex-wrap: wrap;
+}
+
+/* Tablet */
+@media (max-width: 991px) {
+
+    .admin-side {
+        width: 190px;
+        min-width: 190px;
+        padding: 20px 10px;
+    }
+
+    .admin-side a {
+        font-size: 13px;
+        padding: 8px;
+    }
+
+    .admin-content {
+        padding: 20px !important;
+    }
+
+    .admin-section h3 {
+        font-size: 23px;
+    }
+
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+
+    /* Main Layout */
+    .admin-layout {
+        flex-direction: column;
+    }
+
+    .admin-main {
+        width: 100%;
+    }
+
+    /* Sidebar */
+    .admin-side {
+        width: 100%;
+        min-width: 0;
+        min-height: auto;
+        padding: 15px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .admin-side .brand {
+        width: 100%;
+        margin-bottom: 10px !important;
+    }
+
+    .admin-side a:not(.brand) {
+        display: inline-block;
+        width: auto;
+        margin-bottom: 0;
+        font-size: 13px;
+        padding: 8px 10px;
+    }
+
+    .admin-side hr {
+        width: 100%;
+        margin: 8px 0;
+    }
+
+    /* Admin Header */
+    .admin-main > .tx-card {
+        padding: 12px;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    /* Content */
+    .admin-content {
+        padding: 15px !important;
+    }
+
+    .admin-section h3 {
+        font-size: 21px;
+    }
+
+    /* Dashboard Cards */
+    .admin-section .fs-3 {
+        font-size: 22px !important;
+    }
+
+    /* Products Search */
+    #sec-products > .d-flex {
+        align-items: stretch !important;
+    }
+
+    #sec-products > .d-flex > div {
+        width: 100%;
+    }
+
+    #productSearch {
+        min-width: 0;
+        flex: 1;
+    }
+
+    #addProductBtn {
+        flex-shrink: 0;
+    }
+
+    /* Stock Header */
+    #sec-stock > .d-flex {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    /* Tables */
+    .admin-section .table {
+        white-space: nowrap;
+    }
+
+    /* Modals */
+    .modal-dialog {
+        margin: 10px;
+    }
+
+    .modal-body {
+        padding: 15px;
+    }
+
+}
+
+/* Small Mobile */
+@media (max-width: 400px) {
+
+    .admin-side {
+        padding: 10px;
+    }
+
+    .admin-side a:not(.brand) {
+        font-size: 12px;
+        padding: 7px;
+    }
+
+    .admin-content {
+        padding: 10px !important;
+    }
+
+    .admin-section h3 {
+        font-size: 19px;
+    }
+
+    .admin-section .tx-card {
+        padding: 12px;
+    }
+
+    #addProductBtn {
+        font-size: 12px;
+    }
+
+    .modal-dialog {
+        margin: 5px;
+    }
+
+}
+
+
