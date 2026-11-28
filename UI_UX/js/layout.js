@@ -121,15 +121,50 @@ function refreshCounts() {   // update (3) and (2) in the navbar without re-draw
 }
 
 /* ---------- footer ---------- */
+
 function renderFooter(targetId) {
   document.getElementById(targetId).innerHTML =
-    '<footer class="footer-tx"><div class="container"><div class="row">' +
-      '<div class="col-md-4 mb-3"><h5 class="text-white">Tech<span style="color:#4f8cff">Xpress</span></h5><small>Premium electronics, delivered.</small></div>' +
-      '<div class="col-6 col-md-2"><h6>Shop</h6><a href="catalog.html?cat=Laptops">Laptops</a><a href="catalog.html?cat=Phones">Phones</a><a href="catalog.html?cat=Audio">Audio</a></div>' +
-      '<div class="col-6 col-md-2"><h6>Support</h6><a href="#">Shipping</a><a href="#">Returns</a><a href="#">Contact</a></div>' +
-      '<div class="col-6 col-md-2"><h6>Account</h6><a href="account.html#orders">Orders</a><a href="wishlist.html">Wishlist</a><a href="compare.html">Compare</a></div>' +
-    '</div><hr><small>© 2026 TechXpress</small></div></footer>';
+    '<footer class="footer-tx">' +
+      '<div class="container">' +
+
+        '<div class="row g-4">' +
+
+          '<div class="col-12 col-md-3">' +
+            '<h5 class="footer-brand">Tech<span>Xpress</span></h5>' +
+            '<p class="mb-0">Premium electronics, delivered.</p>' +
+          '</div>' +
+
+          '<div class="col-4 col-md-3">' +
+            '<h6>Shop</h6>' +
+            '<a href="catalog.html?cat=Laptops">Laptops</a>' +
+            '<a href="catalog.html?cat=Phones">Phones</a>' +
+            '<a href="catalog.html?cat=Audio">Audio</a>' +
+          '</div>' +
+
+          '<div class="col-4 col-md-3">' +
+            '<h6>Support</h6>' +
+            '<a href="#">Shipping</a>' +
+            '<a href="#">Returns</a>' +
+            '<a href="#">Contact</a>' +
+          '</div>' +
+
+          '<div class="col-4 col-md-3">' +
+            '<h6>Account</h6>' +
+            '<a href="account.html#orders">Orders</a>' +
+            '<a href="wishlist.html">Wishlist</a>' +
+            '<a href="compare.html">Compare</a>' +
+          '</div>' +
+
+        '</div>' +
+
+        '<hr>' +
+
+        '<small>© 2026 TechXpress</small>' +
+
+      '</div>' +
+    '</footer>';
 }
+
 
 /* ---------- toast ---------- */
 function showToast(message, type) {   // type: success | danger | warning | info

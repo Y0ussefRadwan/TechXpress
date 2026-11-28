@@ -59,10 +59,19 @@ a { color: var(--blue); }
 .compare-btn.active { background: var(--blue); color: #fff; }
 
 .hero { background: linear-gradient(135deg, #0b1f3a, #17346a); color: #fff; border-radius: 12px; padding: 60px 40px; }
-.footer-tx { background: var(--navy); color: #b7c3d8; padding: 30px 0; margin-top: 40px; }
-.footer-tx a { color: #b7c3d8; text-decoration: none; display: block; font-size: 14px; }
+/* Footer */
+.footer-tx { background: var(--navy); color: #b7c3d8; padding: 35px 0 25px; }
+.footer-brand { color: #fff; font-weight: 700; margin-bottom: 12px; }
+.footer-brand span { color: var(--light-blue); }
+.footer-tx h6 { color: #fff; font-weight: 600; margin-bottom: 12px; }
+.footer-tx a { color: #b7c3d8; text-decoration: none; display: block; font-size: 14px; margin-bottom: 6px; transition: color 0.2s; }
 .footer-tx a:hover { color: #fff; }
-.footer-tx h6 { color: #fff; }
+.footer-tx hr { border-color: #526078; margin: 20px 0; }
+.footer-tx small { font-size: 14px; }
+
+@media (max-width: 767px) {
+  .footer-tx { padding: 30px 0 20px; }
+}
 
 /* Admin */
 .admin-side { width: 220px; min-height: 100vh; background: var(--navy); padding: 20px 12px; flex-shrink: 0; }
@@ -71,4 +80,61 @@ a { color: var(--blue); }
 .bar { background: #4f8cff; border-radius: 6px 6px 0 0; width: 100%; }
 
 /* Login */
-.login-left { background: linear-gradient(135deg, #0b1f3a, #17346a); color: #fff; min-height: 70vh; display: flex; flex-direction: column; justify-content: center; padding: 40px; }
+.login-left { background: linear-gradient(135deg, #0b1f3a, #17346a); color: #fff; min-height: calc(100vh - 60px); display: flex; flex-direction: column; justify-content: center; padding: 60px 45px; }
+
+/* Register Page */
+.register-right {
+    background: var(--page-bg);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 40px;
+}
+
+.register-right .tx-card {
+    width: 100%;
+    max-width: 425px;
+    padding: 20px;
+}
+
+.register-right h5 {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+    .login-left {
+        min-height: 280px;
+        padding: 40px 25px;
+    }
+
+    .register-right {
+        padding: 30px 20px;
+    }
+}
+
+/* Sticky Footer - Account Page */
+
+.account-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.account-content {
+    flex: 1;
+}
+
+.account-page #footer {
+    margin-top: auto;
+}
+
+.account-page .footer-tx {
+    margin-top: 0;
+}
+
+
