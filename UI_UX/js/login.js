@@ -1,5 +1,13 @@
-// LOGIN AUTHENTICATION
 initPage();
+
+if (document.getElementById("navbar")) {
+  if (isAuthPage()) {
+    renderSimpleNavbar("navbar");
+  } else {
+    renderNavbar("navbar");
+  }
+}
+
 
 document.getElementById("loginForm").addEventListener("submit", function (e) {
   e.preventDefault();
@@ -16,6 +24,3 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
   if (!user) { error.classList.remove("d-none"); return; }
   location.href = safeNext(user.role === "admin" ? "admin.html" : "account.html");
 });
-
-
-

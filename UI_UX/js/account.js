@@ -2,6 +2,46 @@ initPage();
 
 function startAccount() {
   const sections = ["dashboard", "profile", "orders", "addresses", "password"];
+  let pendingPhoto = null;
+
+  function paintPhoto(user) {
+    const el = document.getElementById("profPhotoPreview");
+    const src = pendingPhoto !== null ? pendingPhoto : (user.photo || "");
+    if (src) {
+      el.classList.add("has-photo");
+      el.style.backgroundImage = "url('" + src.replace(/'/g, "") + "')";
+      el.textContent = "";
+    } else {
+      el.classList.remove("has-photo");
+      el.style.backgroundImage = "";
+      el.textContent = (user.name || "?").charAt(0).toUpperCase();
+    }
+  }
+
+  function compressPhoto(file, done) {
+    if (!file || file.type.indexOf("image/") !== 0) {
+      showToast("Please choose an image file", "warning");
+      return;
+    }
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = function () {
+      const canvas = document.createElement("canvas");
+      const size = 240;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const min = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      done(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      showToast("Could not read that image", "danger");
+    };
+    img.src = url;
+  }
 
   function renderAll() {
     const user = currentUser();
@@ -22,6 +62,7 @@ function startAccount() {
     document.getElementById("profName").value = user.name;
     document.getElementById("profEmail").value = user.email;
     document.getElementById("profPhone").value = user.phone || "";
+    paintPhoto(user);
 
     // orders
     document.getElementById("ordersBody").innerHTML = orders.map(function (o) {
@@ -47,15 +88,33 @@ function startAccount() {
     if (!sections.includes(name)) name = "dashboard";
     document.querySelectorAll(".acc-section").forEach(function (s) { s.classList.toggle("d-none", s.id !== "sec-" + name); });
     document.querySelectorAll("#accountMenu a[data-section]").forEach(function (a) { a.classList.toggle("active", a.dataset.section === name); });
+    renderPageTrail();
   }
   window.addEventListener("hashchange", showSection);
 
   // profile
+  document.getElementById("profPhoto").addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    compressPhoto(file, function (data) {
+      pendingPhoto = data;
+      paintPhoto(currentUser());
+    });
+  });
+  document.getElementById("removePhotoBtn").addEventListener("click", function () {
+    pendingPhoto = "";
+    document.getElementById("profPhoto").value = "";
+    paintPhoto(currentUser());
+  });
+
   document.getElementById("profileForm").addEventListener("submit", function (e) {
     e.preventDefault();
     const name = document.getElementById("profName");
     if (setInvalid(name, name.value.trim() === "")) return;
-    updateUser(currentUser().email, { name: name.value.trim(), phone: document.getElementById("profPhone").value.trim() });
+    const changes = { name: name.value.trim(), phone: document.getElementById("profPhone").value.trim() };
+    if (pendingPhoto !== null) changes.photo = pendingPhoto;
+    updateUser(currentUser().email, changes);
+    pendingPhoto = null;
     renderNavbar("navbar");
     renderAll();
     showToast("✓ Profile saved");

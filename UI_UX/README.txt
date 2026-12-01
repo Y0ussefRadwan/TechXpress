@@ -2,11 +2,6 @@ TechXpress - front-end (HTML + CSS + JavaScript + Bootstrap)
 ============================================================
 Open index.html in the browser (or use VS Code Live Server).
 
-
-## Live Demo
-https://techxpress-2.vercel.app/
-
-
 Pages
   index.html            Home
   catalog.html          Catalog (?cat=Laptops  ?q=search  ?deals=1)
@@ -16,6 +11,7 @@ Pages
   login.html / register.html / forgot-password.html
   account.html          Dashboard, profile, orders, addresses, password
   wishlist.html / compare.html
+  support.html          Shipping, returns, contact
   admin.html            Admin panel (products, orders, customers, stock)
 
 Demo accounts
@@ -28,3 +24,8 @@ Shared files
   js/layout.js    navbar, footer, product card, toast, page guards
 
 To reset all demo data: open the browser console and run  localStorage.clear()
+
+Enhanced edition: see AUDIT.md for changes, verification and limitations.
+Bootstrap 5.3.6 is bundled locally. Use Live Server for consistent localStorage.
+All accounts and payments are simulated; never enter real credentials or card details.
+Regression tests: node tests/store.test.cjs

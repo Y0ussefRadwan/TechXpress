@@ -2,7 +2,7 @@ initPage();
 
 function startCheckout() {
   const user = currentUser();
-  if (user.role === "admin") { showToast("Admins cannot place orders", "warning"); }
+  if (user.role === "admin") { location.href = "admin.html"; return; }
 
   let step = 1;
   let delivery = "standard";
@@ -95,6 +95,7 @@ function startCheckout() {
       street: document.getElementById("street").value.trim(),
       city: document.getElementById("city").value.trim()
     };
+    if (step !== 3) return;
     const order = createOrder({ address: address, delivery: delivery, payment: payment });
     if (!order) { showToast("Some items are no longer available", "danger"); setTimeout(function () { location.href = "cart.html"; }, 1200); return; }
 
@@ -117,6 +118,7 @@ function startCheckout() {
       setInvalid(document.getElementById("cardName"), document.getElementById("cardName").value.trim() === "")
     ];
     if (bad.includes(true)) return;
+    if (!["4242424242424242", "4000000000000002"].includes(digits)) { showToast("Use demo card numbers only", "warning"); return; }
     if (digits === "4000000000000002") { document.getElementById("payError").classList.remove("d-none"); return; }
     document.getElementById("payError").classList.add("d-none");
     placeOrder();

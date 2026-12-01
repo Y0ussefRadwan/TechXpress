@@ -1,5 +1,13 @@
-// REGISTER AUTHENTICATION
+// Registration functions
 initPage();
+
+if (document.getElementById("navbar")) {
+  if (isAuthPage()) {
+    renderSimpleNavbar("navbar");
+  } else {
+    renderNavbar("navbar");
+  }
+}
 
 document.getElementById("registerForm").addEventListener("submit", function (e) {
   e.preventDefault();
@@ -22,3 +30,5 @@ document.getElementById("registerForm").addEventListener("submit", function (e) 
   if (result.error) { error.textContent = result.error; error.classList.remove("d-none"); return; }
   location.href = safeNext("index.html");
 });
+
+

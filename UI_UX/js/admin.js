@@ -64,7 +64,7 @@ function startAdmin() {
     document.getElementById("productsBody").innerHTML = getProducts().filter(function (p) {
       return (p.name + " " + p.brand + " " + p.cat).toLowerCase().includes(text);
     }).map(function (p) {
-      return '<tr><td>' + p.icon + ' <strong>' + esc(p.name) + '</strong></td><td>' + esc(p.cat) + '</td><td>' + esc(p.brand) + '</td>' +
+      return '<tr><td>' + esc(p.icon) + ' <strong>' + esc(p.name) + '</strong></td><td>' + esc(p.cat) + '</td><td>' + esc(p.brand) + '</td>' +
         '<td><span class="badge text-bg-' + stockColor(p) + '">' + p.stock + '</span></td><td>' + money(p.price) + '</td>' +
         '<td><button class="btn btn-sm btn-link" data-edit="' + p.id + '">Edit</button> <button class="btn btn-sm btn-link text-danger" data-del="' + p.id + '">Delete</button></td></tr>';
     }).join("");
@@ -184,7 +184,7 @@ function startAdmin() {
   function renderStock() {
     const lowOnly = document.getElementById("lowOnly").checked;
     document.getElementById("stockBody").innerHTML = getProducts().filter(function (p) { return !lowOnly || p.stock <= 5; }).map(function (p) {
-      return '<tr><td>' + p.icon + ' ' + esc(p.name) + '</td><td>' + stockBadge(p) + '</td>' +
+      return '<tr><td>' + esc(p.icon) + ' ' + esc(p.name) + '</td><td>' + stockBadge(p) + '</td>' +
         '<td><input type="number" min="0" class="form-control form-control-sm stock-input" id="stock' + p.id + '" value="' + p.stock + '"></td>' +
         '<td><button class="btn btn-sm btn-primary" data-save="' + p.id + '">Save</button></td></tr>';
     }).join("");
@@ -213,4 +213,8 @@ function startAdmin() {
   showSection();
 }
 
-if (requireAdmin()) startAdmin();
+if (requireAdmin()) {
+  startAdmin();
+  renderFooter("footer");
+  setupBackToTop();
+}

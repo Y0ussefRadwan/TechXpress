@@ -21,7 +21,6 @@ const pool = basePool();
 // titles
 const title = dealsOnly ? "Deals" : (query ? 'Results for "' + params.get("q") + '"' : (category || "All products"));
 document.getElementById("pageTitle").textContent = title;
-document.getElementById("crumb").textContent = title;
 document.title = title + " - TechXpress";
 
 // category pills
@@ -73,10 +72,10 @@ function render() {
   // active filter chips (click to remove)
   let chips = "";
   document.querySelectorAll(".brand-check:checked").forEach(function (c) {
-    chips += '<button class="badge text-bg-success border-0 me-1 chip" data-brand="' + esc(c.value) + '">' + esc(c.value) + ' ✕</button>';
+    chips += '<button class="filter-chip chip" type="button" data-brand="' + esc(c.value) + '">' + esc(c.value) + ' ✕</button>';
   });
-  if (Number(range.value) < maxLimit) chips += '<button class="badge text-bg-success border-0 me-1 chip" data-price="1">Up to $' + range.value + ' ✕</button>';
-  if (document.getElementById("inStockOnly").checked) chips += '<button class="badge text-bg-success border-0 me-1 chip" data-stock="1">In stock ✕</button>';
+  if (Number(range.value) < maxLimit) chips += '<button class="filter-chip chip" type="button" data-price="1">Up to $' + range.value + ' ✕</button>';
+  if (document.getElementById("inStockOnly").checked) chips += '<button class="filter-chip chip" type="button" data-stock="1">In stock ✕</button>';
   document.getElementById("filterChips").innerHTML = chips;
 
   // pagination
@@ -115,8 +114,18 @@ range.addEventListener("input", function () { document.getElementById("priceLabe
 });
 document.getElementById("applyBtn").addEventListener("click", function () { currentPage = 1; render(); });
 document.getElementById("sortSelect").addEventListener("change", render);
-document.getElementById("gridBtn").addEventListener("click", function () { colClass = "col-12 col-md-6 col-xl-4"; render(); });
-document.getElementById("listBtn").addEventListener("click", function () { colClass = "col-12"; render(); });
+function setView(mode) {
+  const grid = mode === "grid";
+  colClass = grid ? "col-12 col-md-6 col-xl-4" : "col-12";
+  document.getElementById("productGrid").classList.toggle("list-view", !grid);
+  document.getElementById("gridBtn").classList.toggle("active", grid);
+  document.getElementById("listBtn").classList.toggle("active", !grid);
+  document.getElementById("gridBtn").setAttribute("aria-pressed", String(grid));
+  document.getElementById("listBtn").setAttribute("aria-pressed", String(!grid));
+  render();
+}
+document.getElementById("gridBtn").addEventListener("click", function () { setView("grid"); });
+document.getElementById("listBtn").addEventListener("click", function () { setView("list"); });
 document.getElementById("clearBtn").addEventListener("click", clearFilters);
 document.getElementById("clearBtn2").addEventListener("click", clearFilters);
 

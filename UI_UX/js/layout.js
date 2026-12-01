@@ -1,113 +1,380 @@
+
 /* =====================================================================
    layout.js - navbar, footer, product card, toast and page guards
    Every page calls initPage() first.
    ===================================================================== */
 
+// Applies the saved light or dark theme to the page and updates the theme button.
 function applyTheme() {
   const dark = DB.read("tx_dark", false);
   document.body.classList.toggle("dark", dark);
   document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
-  const btn = document.getElementById("themeBtn");
-  if (btn) btn.textContent = dark ? "☀️" : "🌙";
+  document.querySelectorAll("#themeBtn").forEach(function (btn) {
+    btn.textContent = dark ? "☀️" : "🌙";
+    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    btn.setAttribute("title", dark ? "Light theme" : "Dark theme");
+  });
 }
+
+// Toggles the theme and saves the selected preference.
 function toggleTheme() { DB.write("tx_dark", !DB.read("tx_dark", false)); applyTheme(); }
 
+// Logs out the current user and redirects to the login page.
 function doLogout() { logout(); location.href = "login.html"; }
 
 /* ---------- guards ---------- */
-function currentPageUrl() { return location.pathname.split("/").pop() + location.search + location.hash; }
+
+// Returns the current HTML page filename in lowercase.
+function currentPageName() { return (location.pathname.split("/").pop() || "index.html").toLowerCase(); }
+
+// Returns the current page URL including its query string and hash.
+function currentPageUrl() { return currentPageName() + location.search + location.hash; }
+
+// Checks whether the current page is an authentication page.
+function isAuthPage() {
+  return ["login.html", "register.html", "forgot-password.html"].indexOf(currentPageName()) !== -1;
+}
+
+// Allows access to logged-in users or redirects guests to the login page.
 function requireLogin() {
   if (currentUser()) return true;
   location.href = "login.html?next=" + encodeURIComponent(currentPageUrl());
   return false;
 }
+
+// Allows access only to administrators.
 function requireAdmin() {
   const u = currentUser();
   if (u && u.role === "admin") return true;
   location.href = "login.html?next=admin.html";
   return false;
 }
-function safeNext(fallback) {   // only allow redirects to our own .html pages
+
+// Validates the next redirect URL to allow only internal HTML pages.
+function safeNext(fallback) {
   const n = new URLSearchParams(location.search).get("next");
   return n && /^[A-Za-z0-9_\-]+\.html([?#].*)?$/.test(n) ? n : fallback;
 }
 
+// Determines whether a navigation link belongs to the current page or category.
+function navActive(href) {
+  const page = currentPageName();
+  const cat = new URLSearchParams(location.search).get("cat") || "";
+  if (href === "index.html") return page === "index.html" || page === "";
+  if (href.indexOf("catalog.html?cat=") === 0) {
+    return page === "catalog.html" && cat === href.split("cat=")[1];
+  }
+  if (href === "catalog.html") return page === "catalog.html" && !cat && !location.search;
+  return page === href.split("?")[0].split("#")[0];
+}
+
+// Generates a navigation link and marks it as active when appropriate.
+function navLink(href, label, extraClass) {
+  const active = navActive(href);
+  return (
+    '<a href="' + href + '" class="nav-link' + (extraClass ? " " + extraClass : "") + (active ? " active" : "") + '"' +
+    (active ? ' aria-current="page"' : "") + ">" + label + "</a>"
+  );
+}
+
 /* ---------- navbar ---------- */
+
+// Returns the SVG icon markup for the requested navigation item.
+function navIcon(name) {
+  const paths = {account:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',compare:'<path d="M4 7h15l-4-4m5 14H5l4 4M19 7l-4 4M5 17l4-4"/>',wish:'<path d="M20.8 8.6c0 4.1-8.8 10-8.8 10s-8.8-5.9-8.8-10a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z"/>',cart:'<path d="M2 3h3l2.5 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>'};
+  return '<svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
+}
+
+// Generates the Compare navigation link with the current comparison count.
+function compareNavBtn() {
+  const n = getCompare().length;
+  return (
+    '<a href="compare.html" class="nav-link compare-nav-btn' + (n ? " has-items" : "") + '"' +
+      (currentPageName() === "compare.html" ? ' aria-current="page"' : "") + ">" +
+      (currentPageName() === "index.html" ? navIcon("compare") : "") + 'Compare <span class="badge rounded-pill compare-count">' + n + "</span>" +
+    "</a>"
+  );
+}
+
+// Generates the Cart navigation link with the current cart item count.
+function cartNavLink() {
+  if (currentPageName() === "index.html") return '<a href="cart.html" class="nav-link">' + navIcon("cart") + 'Cart <span class="badge rounded-pill cart-count">' + cartCount() + '</span></a>';
+  return '<a href="cart.html" class="nav-link' + (currentPageName() === "cart.html" ? " active" : "") + '">Cart (<span class="cart-count">' + cartCount() + "</span>)</a>";
+}
+
+// Builds and initializes the complete responsive navigation bar.
 function renderNavbar(targetId) {
   const user = currentUser();
   let right = "";
   if (!user) {
     right =
-      '<a href="cart.html" class="nav-link">Cart (<span class="cart-count">' + cartCount() + '</span>)</a>' +
-      '<a href="login.html" class="nav-link">Sign In</a>' +
-      '<a href="register.html" class="btn btn-primary ms-2">Create Account</a>';
+      compareNavBtn() + cartNavLink() +
+      navLink("login.html", "Sign In") +
+      navLink("register.html", "Create Account", "nav-cta");
   } else if (user.role === "admin") {
     right =
-      '<a href="admin.html" class="nav-link">Admin Panel</a>' +
-      '<span class="badge rounded-pill text-bg-primary mx-2">ADMIN</span>' +
+      compareNavBtn() +
+      navLink("admin.html", "Admin Panel") +
+      '<span class="badge rounded-pill text-bg-primary admin-pill">ADMIN</span>' +
       '<a href="#" class="nav-link" onclick="doLogout(); return false;">Sign Out</a>';
   } else {
     right =
-      '<a href="wishlist.html" class="nav-link">Wishlist (<span class="wish-count">' + getWishlist().length + '</span>)</a>' +
-      '<a href="cart.html" class="nav-link">Cart (<span class="cart-count">' + cartCount() + '</span>)</a>' +
+      compareNavBtn() +
+      '<a href="wishlist.html" class="nav-link' + (currentPageName() === "wishlist.html" ? " active" : "") + '">Wishlist (<span class="wish-count">' + getWishlist().length + "</span>)</a>" +
+      cartNavLink() +
       '<div class="dropdown">' +
-        '<a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown"><span class="user-avatar"></span>' + esc(user.name.split(" ")[0]) + '</a>' +
+        '<a class="nav-link dropdown-toggle user-menu-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown" aria-expanded="false">' +
+          userAvatarHtml(user) + '<span class="user-first-name">' + esc(user.name.split(" ")[0]) + "</span>" +
+        "</a>" +
         '<ul class="dropdown-menu dropdown-menu-end">' +
           '<li><a class="dropdown-item" href="account.html">Dashboard</a></li>' +
           '<li><a class="dropdown-item" href="account.html#orders">My Orders</a></li>' +
           '<li><a class="dropdown-item" href="wishlist.html">Wishlist</a></li>' +
+          '<li><a class="dropdown-item" href="compare.html">Compare</a></li>' +
           '<li><hr class="dropdown-divider"></li>' +
-          '<li><button class="dropdown-item" onclick="doLogout()">Sign Out</button></li>' +
-        '</ul>' +
-      '</div>';
+          '<li><button class="dropdown-item" type="button" onclick="doLogout()">Sign Out</button></li>' +
+        "</ul>" +
+      "</div>";
   }
 
-  const catLinks = CATEGORIES.filter(function (c) { return c.name !== "Cameras"; }).map(function (c) {
-    return '<li><a class="nav-link" href="catalog.html?cat=' + c.name + '">' + c.name + '</a></li>';
-  }).join("");
+  const dealsOn = new URLSearchParams(location.search).get("deals") === "1";
+  const catLinks =
+    navLink("index.html", "Home") +
+    navLink("catalog.html", "All") +
+    CATEGORIES.map(function (c) {
+      return navLink("catalog.html?cat=" + c.name, c.name);
+    }).join("") +
+    '<a href="catalog.html?deals=1" class="nav-link' + (dealsOn ? " active" : "") + '">Deals</a>';
 
-  document.getElementById(targetId).innerHTML =
-    '<nav class="navbar navbar-expand-lg tx-navbar"><div class="container">' +
-      '<a class="brand me-4" href="index.html">Tech<span>Xpress</span></a>' +
-      '<button class="navbar-toggler bg-light" data-bs-toggle="collapse" data-bs-target="#mainMenu"><span class="navbar-toggler-icon"></span></button>' +
-      '<div class="collapse navbar-collapse gap-3" id="mainMenu">' +
-        '<ul class="navbar-nav gap-lg-2">' + catLinks + '</ul>' +
-        '<form id="searchForm" class="search-box">' +
-          '<input id="searchInput" type="search" class="form-control" placeholder="Search products, brands..." autocomplete="off">' +
-          '<ul id="searchSuggestions" class="suggestions"></ul>' +
-        '</form>' +
-        '<div class="ms-lg-auto d-flex align-items-center gap-1">' + right +
-          '<button id="themeBtn" class="btn btn-sm btn-outline-light ms-2" title="Dark / light theme">🌙</button>' +
-        '</div>' +
-      '</div>' +
-    '</div></nav>';
+  const searchForm = '<form id="searchForm" class="search-box" role="search">' +
+          '<label class="visually-hidden" for="searchInput">Search products</label>' +
+          '<input id="searchInput" type="search" class="form-control" placeholder="Search products..." autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="searchSuggestions">' +
+          '<ul id="searchSuggestions" class="suggestions" role="listbox"></ul>' +
+        "</form>";
+  const themeButton = '<button id="themeBtn" class="theme-btn" type="button" aria-label="Toggle theme">🌙</button>';
+  const menuToggle = '<button id="navToggle" class="nav-toggle" type="button" aria-label="Open menu" aria-controls="txNavMenu" aria-expanded="false">' +
+          '<span></span><span></span><span></span>' +
+        "</button>";
+  const brand = '<a class="brand" href="index.html">Tech<span>Xpress</span></a>';
+  const skip = '<a class="skip-link" href="#main">Skip to content</a>';
+
+  if (currentPageName() === "index.html") {
+    
+document.getElementById(targetId).innerHTML =
+skip +
+'<nav class="tx-navbar" aria-label="Main">' +
+  '<div class="container tx-nav-row">' +
+    brand +
+    '<div id="txNavMenu" class="tx-nav-menu">' +
+      '<div class="tx-cats-scroll">' + catLinks + '</div>' +
+      '<div class="nav-actions">' + right + '</div>' +
+    '</div>' +
+    searchForm +
+    themeButton +
+    menuToggle +
+  '</div>' +
+'</nav>';
+} else {
+    document.getElementById(targetId).innerHTML = skip + '<nav class="tx-navbar" aria-label="Main"><div class="container tx-nav-row">' + brand +
+      '<div id="txNavMenu" class="tx-nav-menu"><div class="tx-cats-scroll">' + catLinks + '</div><div class="nav-actions">' + right + '</div></div>' +
+      searchForm + themeButton + menuToggle + '</div></nav>';
+  }
 
   document.getElementById("themeBtn").addEventListener("click", toggleTheme);
   applyTheme();
   setupSearch();
+  setupMobileNav();
+  syncNavOffset();
 }
 
+// Closes the mobile navigation menu and resets its accessibility attributes.
+function closeMobileNav() {
+  const btn = document.getElementById("navToggle");
+  const menu = document.getElementById("txNavMenu");
+  if (!btn || !menu) return;
+  menu.classList.remove("is-open");
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-label", "Open menu");
+  document.body.classList.remove("nav-open");
+}
+
+// Sets up mobile navigation interactions, link closing, and Escape key handling.
+function setupMobileNav() {
+  const btn = document.getElementById("navToggle");
+  const menu = document.getElementById("txNavMenu");
+  if (!btn || !menu) return;
+  btn.addEventListener("click", function () {
+    const open = !menu.classList.contains("is-open");
+    menu.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    document.body.classList.toggle("nav-open", open);
+  });
+  menu.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      if (!link.matches("[data-bs-toggle=dropdown]") && window.matchMedia("(max-width: 1199.98px)").matches) closeMobileNav();
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeMobileNav();
+  });
+}
+
+// Updates the page offset according to the current navbar height.
+function syncNavOffset() {
+  const nav = document.getElementById("navbar");
+  document.body.classList.toggle("has-fixed-nav", !!nav);
+  if (!nav) return;
+  document.documentElement.style.setProperty("--nav-h", nav.offsetHeight + "px");
+}
+
+// Returns the appropriate parent page link for the current page.
+function parentPageHref() {
+  const page = currentPageName();
+  const params = new URLSearchParams(location.search);
+  if (page === "product-details.html") {
+    const p = getProduct(params.get("id"));
+    return p ? "catalog.html?cat=" + encodeURIComponent(p.cat) : "catalog.html";
+  }
+  if (page === "checkout.html") return "cart.html";
+  if (page === "cart.html" || page === "wishlist.html" || page === "compare.html") return "catalog.html";
+  if (page === "catalog.html") return "index.html";
+  if (page === "account.html") {
+    const hash = (location.hash || "").slice(1);
+    if (hash && hash !== "dashboard") return "account.html";
+    return "index.html";
+  }
+  if (page === "register.html" || page === "forgot-password.html") return "login.html";
+  return "index.html";
+}
+
+// Generates the default breadcrumb items based on the current page and URL.
+function defaultCrumbs() {
+  const page = currentPageName();
+  const params = new URLSearchParams(location.search);
+  const cat = params.get("cat") || "";
+  const q = params.get("q") || "";
+  const crumbs = [{ label: "Home", href: "index.html" }];
+  if (page === "catalog.html") {
+    crumbs.push({ label: "Catalog", href: "catalog.html" });
+    if (params.get("deals") === "1") crumbs.push({ label: "Deals" });
+    else if (q) crumbs.push({ label: 'Search: "' + q + '"' });
+    else if (cat) crumbs.push({ label: cat });
+  } else if (page === "product-details.html") {
+    crumbs.push({ label: "Catalog", href: "catalog.html" });
+  } else if (page === "cart.html") {
+    crumbs.push({ label: "Cart" });
+  } else if (page === "checkout.html") {
+    crumbs.push({ label: "Cart", href: "cart.html" });
+    crumbs.push({ label: "Checkout" });
+  } else if (page === "wishlist.html") {
+    crumbs.push({ label: "Wishlist" });
+  } else if (page === "compare.html") {
+    crumbs.push({ label: "Compare" });
+  } else if (page === "account.html") {
+    crumbs.push({ label: "Account", href: "account.html" });
+    const names = { dashboard: "Dashboard", profile: "Profile", orders: "Orders", addresses: "Addresses", password: "Password" };
+    const hash = (location.hash || "#dashboard").slice(1);
+    if (names[hash] && hash !== "dashboard") crumbs.push({ label: names[hash] });
+  } else if (page === "support.html") {
+    crumbs.push({ label: "Support", href: "support.html" });
+    const id = (location.hash || "").slice(1);
+    if (id === "shipping") crumbs.push({ label: "Shipping" });
+    else if (id === "returns") crumbs.push({ label: "Returns" });
+    else if (id === "contact") crumbs.push({ label: "Contact" });
+  } else if (page === "login.html") {
+    crumbs.push({ label: "Sign In" });
+  } else if (page === "register.html") {
+    crumbs.push({ label: "Sign In", href: "login.html" });
+    crumbs.push({ label: "Create Account" });
+  } else if (page === "forgot-password.html") {
+    crumbs.push({ label: "Sign In", href: "login.html" });
+    crumbs.push({ label: "Forgot password" });
+  }
+  return crumbs;
+}
+
+// Renders the breadcrumb navigation and handles the Back link behavior.
+function renderPageTrail(extraCrumbs) {
+  const page = currentPageName();
+  let host = document.getElementById("pageTrail");
+  if (page === "index.html" || page === "" || page === "admin.html") {
+    if (host) host.remove();
+    return;
+  }
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "pageTrail";
+    const main = document.getElementById("main");
+    if (main) main.insertBefore(host, main.firstChild);
+    else return;
+  }
+  const crumbs = defaultCrumbs().concat(extraCrumbs || []);
+  const crumbHtml = crumbs.map(function (c, i) {
+    const last = i === crumbs.length - 1;
+    if (last || !c.href) return '<span class="crumb-current">' + esc(c.label) + "</span>";
+    return '<a href="' + c.href + '">' + esc(c.label) + "</a>";
+  }).join('<span class="crumb-sep">/</span>');
+  host.innerHTML =
+    '<div class="page-trail">' +
+      '<a class="back-link" id="backLink" href="' + parentPageHref() + '">← Back</a>' +
+      '<nav class="crumbs" aria-label="Breadcrumb">' + crumbHtml + "</nav>" +
+    "</div>";
+  document.getElementById("backLink").addEventListener("click", function (e) {
+    if (history.length < 2 || !document.referrer) return;
+    try {
+      const ref = new URL(document.referrer);
+      if (ref.origin === location.origin && ref.href !== location.href) {
+        e.preventDefault();
+        history.back();
+      }
+    } catch (err) {}
+  });
+}
+
+// Configures product search suggestions, keyboard navigation, and search submission.
 function setupSearch() {
   const form = document.getElementById("searchForm");
   const input = document.getElementById("searchInput");
   const list = document.getElementById("searchSuggestions");
+  if (!form || !input || !list) return;
+  let activeIndex = -1;
+  let items = [];
+
+  function hide() { list.style.display = "none"; activeIndex = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
+  function paint() {
+    list.querySelectorAll("li").forEach(function (li, i) {
+      li.classList.toggle("is-active", i === activeIndex); li.setAttribute("aria-selected", String(i === activeIndex));
+    });
+    if (activeIndex >= 0) input.setAttribute("aria-activedescendant", "sug-" + activeIndex);
+  }
 
   input.addEventListener("input", function () {
     const text = input.value.trim().toLowerCase();
-    if (text === "") { list.style.display = "none"; return; }
-    const found = getProducts().filter(function (p) {
-      return (p.name + " " + p.brand).toLowerCase().includes(text);
+    activeIndex = -1;
+    if (text === "") { hide(); return; }
+    items = getProducts().filter(function (p) {
+      return (p.name + " " + p.brand + " " + p.cat).toLowerCase().includes(text);
     }).slice(0, 5);
-    list.innerHTML = found.map(function (p) {
-      return '<li data-id="' + p.id + '"><span>' + esc(p.name) + '</span><small class="text-muted">' + esc(p.cat) + '</small></li>';
+    list.innerHTML = items.map(function (p, i) {
+      return '<li role="option" data-id="' + p.id + '" id="sug-' + i + '"><span>' + esc(p.name) + '</span><small class="text-muted">' + esc(p.cat) + "</small></li>";
     }).join("");
-    list.style.display = found.length ? "block" : "none";
+    list.style.display = items.length ? "block" : "none"; input.setAttribute("aria-expanded", String(!!items.length)); input.removeAttribute("aria-activedescendant");
   });
   list.addEventListener("mousedown", function (e) {
     const li = e.target.closest("li");
     if (li) location.href = "product-details.html?id=" + li.dataset.id;
   });
-  input.addEventListener("blur", function () { setTimeout(function () { list.style.display = "none"; }, 150); });
+  input.addEventListener("keydown", function (e) {
+    if (list.style.display !== "block" || !items.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); activeIndex = (activeIndex + 1) % items.length; paint(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); activeIndex = (activeIndex - 1 + items.length) % items.length; paint(); }
+    else if (e.key === "Enter" && activeIndex >= 0) {
+      e.preventDefault();
+      location.href = "product-details.html?id=" + items[activeIndex].id;
+    } else if (e.key === "Escape") hide();
+  });
+  input.addEventListener("blur", function () { setTimeout(hide, 150); });
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     const q = input.value.trim();
@@ -115,128 +382,189 @@ function setupSearch() {
   });
 }
 
-function refreshCounts() {   // update (3) and (2) in the navbar without re-drawing it
+// Updates cart, wishlist, and compare counters without rebuilding the navbar.
+function refreshCounts() {
+  const compareList = getCompare();
+  const compareN = compareList.length;
   document.querySelectorAll(".cart-count").forEach(function (el) { el.textContent = cartCount(); });
   document.querySelectorAll(".wish-count").forEach(function (el) { el.textContent = getWishlist().length; });
+  document.querySelectorAll(".compare-count").forEach(function (el) { el.textContent = compareN; });
+  document.querySelectorAll(".compare-nav-btn").forEach(function (el) { el.classList.toggle("has-items", compareN > 0); });
+  document.querySelectorAll(".compare-btn").forEach(function (el) {
+    el.classList.toggle("active", compareList.indexOf(Number(el.dataset.id)) !== -1);
+    el.setAttribute("aria-pressed", String(compareList.includes(Number(el.dataset.id))));
+  });
+}
+
+// Generates the user's avatar using their profile photo or first name initial.
+function userAvatarHtml(user, extraClass) {
+  const cls = "user-avatar" + (extraClass ? " " + extraClass : "");
+  if (user && user.photo) {
+    return '<span class="' + cls + ' has-photo" style="background-image:url(\'' + String(user.photo).replace(/'/g, "") + '\')"></span>';
+  }
+  const letter = user && user.name ? esc(user.name.charAt(0).toUpperCase()) : "";
+  return '<span class="' + cls + '">' + letter + "</span>";
 }
 
 /* ---------- footer ---------- */
 
+// Generates the shared website footer with shopping, support, and account links.
 function renderFooter(targetId) {
   document.getElementById(targetId).innerHTML =
-    '<footer class="footer-tx">' +
-      '<div class="container">' +
-
-        '<div class="row g-4">' +
-
-          '<div class="col-12 col-md-3">' +
-            '<h5 class="footer-brand">Tech<span>Xpress</span></h5>' +
-            '<p class="mb-0">Premium electronics, delivered.</p>' +
-          '</div>' +
-
-          '<div class="col-4 col-md-3">' +
-            '<h6>Shop</h6>' +
-            '<a href="catalog.html?cat=Laptops">Laptops</a>' +
-            '<a href="catalog.html?cat=Phones">Phones</a>' +
-            '<a href="catalog.html?cat=Audio">Audio</a>' +
-          '</div>' +
-
-          '<div class="col-4 col-md-3">' +
-            '<h6>Support</h6>' +
-            '<a href="#">Shipping</a>' +
-            '<a href="#">Returns</a>' +
-            '<a href="#">Contact</a>' +
-          '</div>' +
-
-          '<div class="col-4 col-md-3">' +
-            '<h6>Account</h6>' +
-            '<a href="account.html#orders">Orders</a>' +
-            '<a href="wishlist.html">Wishlist</a>' +
-            '<a href="compare.html">Compare</a>' +
-          '</div>' +
-
-        '</div>' +
-
-        '<hr>' +
-
-        '<small>© 2026 TechXpress</small>' +
-
-      '</div>' +
-    '</footer>';
+    '<footer class="footer-tx"><div class="container">' +
+      '<div class="row g-4">' +
+        '<div class="col-12 col-sm-12 col-lg-4 footer-brand">' +
+          '<h2 class="h5 text-white mb-2">Tech<span style="color:#4f8cff">Xpress</span></h2>' +
+          "<p class=\"mb-0\">Premium electronics, delivered.</p>" +
+        "</div>" +
+        '<div class="col-6 col-sm-4 col-lg-2"><h3 class="h6">Shop</h3>' +
+          '<a href="catalog.html">All products</a>' +
+          '<a href="catalog.html?cat=Laptops">Laptops</a>' +
+          '<a href="catalog.html?cat=Phones">Phones</a>' +
+          '<a href="catalog.html?cat=Audio">Audio</a>' +
+          '<a href="catalog.html?cat=Wearables">Wearables</a>' +
+          '<a href="catalog.html?cat=Cameras">Cameras</a>' +
+        "</div>" +
+        '<div class="col-6 col-sm-4 col-lg-2"><h3 class="h6">Support</h3>' +
+          '<a href="support.html#shipping">Shipping</a>' +
+          '<a href="support.html#returns">Returns</a>' +
+          '<a href="support.html#contact">Contact</a>' +
+        "</div>" +
+        '<div class="col-6 col-sm-4 col-lg-2"><h3 class="h6">Account</h3>' +
+          '<a href="account.html#orders">Orders</a>' +
+          '<a href="wishlist.html">Wishlist</a>' +
+          '<a href="compare.html">Compare</a>' +
+          '<a href="login.html">Sign in</a>' +
+        "</div>" +
+      "</div>" +
+      '<hr class="footer-hr">' +
+      '<div class="footer-copy"><small>© 2026 TechXpress</small></div>' +
+    "</div></footer>";
 }
 
-
 /* ---------- toast ---------- */
-function showToast(message, type) {   // type: success | danger | warning | info
+
+// Displays a temporary notification message using the selected Bootstrap alert type.
+function showToast(message, type) {
   type = type || "success";
   let box = document.getElementById("toastBox");
   if (!box) {
     box = document.createElement("div");
     box.id = "toastBox";
-    box.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:2000";
+    box.className = "toast-stack";
+    box.setAttribute("aria-live", "polite");
+    box.setAttribute("aria-atomic", "true");
     document.body.appendChild(box);
   }
   const t = document.createElement("div");
-  t.className = "alert alert-" + type + " shadow-sm mb-2 py-2";
+  t.className = "alert alert-" + type + " shadow-sm mb-2 py-2 px-3";
   t.textContent = message;
   box.appendChild(t);
   setTimeout(function () { t.remove(); }, 2500);
 }
 
 /* ---------- product card ---------- */
+
+// Returns the appropriate stock status badge for a product.
 function stockBadge(p) {
   const s = stockStatus(p);
   if (s === "out") return '<span class="badge text-bg-danger">Out of stock</span>';
-  if (s === "low") return '<span class="badge text-bg-warning">Only ' + p.stock + ' left</span>';
+  if (s === "low") return '<span class="badge text-bg-warning">Only ' + p.stock + " left</span>";
   return '<span class="badge text-bg-success">In stock</span>';
 }
 
+// Seed products are fictional: use individual concept illustrations, not stock photos.
+// Match the identity as well as ID so an admin-created/replaced product never gets the wrong image.
+function productImagePath(p) {
+  const seed = SEED_PRODUCTS.find(s => s.id === p.id && s.name === p.name && s.brand === p.brand && s.cat === p.cat);
+  return seed ? 'assets/products/' + seed.id + '.svg' : null;
+}
+
+// Generates the product image or an unavailable-image placeholder.
+function productArt(p, cls = "device-art") {
+  const cat = CATEGORIES.find(c => c.name === p.cat);
+  const src = p.id == null && cat ? 'assets/' + cat.name.toLowerCase() + '.svg' : productImagePath(p);
+  if (!src) return '<span class="product-image-placeholder">Image unavailable</span>';
+  const alt = p.name ? p.name + ' — illustrative product image' : '';
+  return '<img class="' + cls + '" src="' + src + '" alt="' + esc(alt) + '" loading="lazy" width="320" height="220">';
+}
+
+// Replaces failed product images with a clear placeholder.
+document.addEventListener("error", function (e) {
+  if (e.target.matches && e.target.matches("img.device-art")) {
+    const fallback = document.createElement("span");
+    fallback.className = "product-image-placeholder";
+    fallback.textContent = "Image unavailable";
+    e.target.replaceWith(fallback);
+  }
+}, true);
+
+// Builds the complete product card, including price, stock, wishlist, and comparison controls.
 function productCard(p) {
-  const badge = p.badge ? '<span class="badge text-bg-dark position-absolute top-0 start-0 m-2">' + esc(p.badge) + '</span>' : "";
-  const oldPrice = p.old ? ' <small class="text-muted text-decoration-line-through">' + money(p.old) + '</small>' : "";
+  const badge = p.badge ? '<span class="badge text-bg-dark position-absolute top-0 start-0 m-2">' + esc(p.badge) + "</span>" : "";
+  const oldPrice = p.old ? ' <small class="text-muted text-decoration-line-through">' + money(p.old) + "</small>" : "";
   const wished = inWishlist(p.id);
   const compared = getCompare().includes(p.id);
+  const alertSaved = DB.read("tx_stock_alerts", []).includes(p.id);
   const buy = p.stock <= 0
-    ? '<button class="btn btn-outline-secondary btn-sm flex-fill notify-btn">Notify me</button>'
-    : '<button class="btn btn-primary btn-sm flex-fill add-btn" data-id="' + p.id + '">Add to Cart</button>';
+    ? '<button class="btn btn-outline-secondary btn-sm flex-fill notify-btn" type="button" data-id="' + p.id + '"' + (alertSaved ? " disabled" : "") + ' >' + (alertSaved ? "Alert saved" : "Save alert") + '</button>'
+    : '<button class="btn btn-primary btn-sm flex-fill add-btn" type="button" data-id="' + p.id + '">Add to Cart</button>';
 
   return (
-    '<div class="tx-card product-card h-100">' +
-      '<a href="product-details.html?id=' + p.id + '" class="text-decoration-none text-reset"><div class="product-img">' + badge + p.icon + '</div></a>' +
-      '<button class="wish-btn" data-id="' + p.id + '" style="position:absolute;top:24px;right:24px">' + (wished ? "♥" : "♡") + '</button>' +
-      '<small class="text-muted">' + esc(p.brand) + '</small>' +
-      '<div class="fw-semibold">' + esc(p.name) + '</div>' +
-      '<div class="d-flex justify-content-between align-items-center my-2"><span><strong>' + money(p.price) + '</strong>' + oldPrice + '</span>' + stockBadge(p) + '</div>' +
-      '<div class="d-flex gap-2">' + buy +
-        '<a class="btn btn-outline-primary btn-sm" href="product-details.html?id=' + p.id + '">Details</a>' +
-        '<button class="btn btn-outline-secondary btn-sm compare-btn ' + (compared ? "active" : "") + '" data-id="' + p.id + '" title="Compare">⇄</button>' +
-      '</div>' +
-    '</div>'
+    '<article class="tx-card product-card h-100">' +
+      '<div class="product-card-media position-relative">' +
+        '<a href="product-details.html?id=' + p.id + '" class="text-decoration-none text-reset">' +
+          '<div class="product-img" aria-hidden="true">' + badge + productArt(p) + "</div>" +
+        "</a>" +
+        '<button class="wish-btn" type="button" data-id="' + p.id + '" aria-label="' + (wished ? "Remove from wishlist" : "Add to wishlist") + '">' + (wished ? "♥" : "♡") + "</button>" +
+      "</div>" +
+      '<div class="product-card-body">' +
+        '<small class="text-muted">' + esc(p.brand) + "</small>" +
+        '<div class="product-name"><a href="product-details.html?id=' + p.id + '" class="text-reset text-decoration-none">' + esc(p.name) + "</a></div>" +
+        '<div class="d-flex justify-content-between align-items-center my-2 flex-wrap gap-1"><span><strong>' + money(p.price) + "</strong>" + oldPrice + "</span>" + stockBadge(p) + "</div>" +
+        '<div class="d-flex gap-2 product-card-actions">' + buy +
+          '<a class="btn btn-outline-primary btn-sm" href="product-details.html?id=' + p.id + '">Details</a>' +
+          '<button class="btn btn-outline-secondary btn-sm compare-btn ' + (compared ? "active" : "") + '" type="button" data-id="' + p.id + '" title="Compare" aria-label="Compare" aria-pressed="' + compared + '">⇄</button>' +
+        "</div>" +
+      "</div>" +
+    "</article>"
   );
 }
 
+// Renders a list of product cards inside the specified container.
 function renderProducts(list, targetId, colClass) {
   colClass = colClass || "col-6 col-md-3";
-  document.getElementById(targetId).innerHTML = list.map(function (p) {
-    return '<div class="' + colClass + '" style="position:relative">' + productCard(p) + '</div>';
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.innerHTML = list.map(function (p) {
+    return '<div class="' + colClass + '">' + productCard(p) + "</div>";
   }).join("");
 }
 
 /* buttons that exist inside any product card */
+
+// Handles product card actions such as adding to cart, wishlist, comparison, and password visibility.
 document.addEventListener("click", function (e) {
   const add = e.target.closest(".add-btn");
   if (add) {
     if (addToCart(Number(add.dataset.id), 1)) { showToast("✓ Added to cart"); refreshCounts(); }
-    else showToast("Sorry, this product is out of stock", "danger");
+    else showToast("Stock limit reached or product unavailable", "warning");
     return;
   }
-  if (e.target.closest(".notify-btn")) { showToast("We will notify you when it is back", "info"); return; }
+  const notify = e.target.closest(".notify-btn");
+  if (notify) {
+    const id = Number(notify.dataset.id), alerts = DB.read("tx_stock_alerts", []);
+    if (!alerts.includes(id)) DB.write("tx_stock_alerts", alerts.concat(id));
+    notify.textContent = "Alert saved"; notify.disabled = true;
+    showToast("Saved on this device. Email alerts are not connected.", "info"); return;
+  }
 
   const wish = e.target.closest(".wish-btn");
   if (wish) {
     if (!currentUser()) { showToast("Please sign in to use your wishlist", "info"); setTimeout(requireLogin, 900); return; }
     const on = toggleWishlist(wish.dataset.id);
     wish.textContent = on ? "♥" : "♡";
+    wish.setAttribute("aria-label", on ? "Remove from wishlist" : "Add to wishlist");
     refreshCounts();
     showToast(on ? "Added to wishlist" : "Removed from wishlist", "info");
     if (typeof onWishlistChange === "function") onWishlistChange();
@@ -247,50 +575,125 @@ document.addEventListener("click", function (e) {
   if (cmp) {
     const r = toggleCompare(cmp.dataset.id);
     if (r.full) { showToast("You can compare up to 3 products", "warning"); return; }
-    cmp.classList.toggle("active", r.on);
+    refreshCounts();
     showToast(r.on ? "Added to compare" : "Removed from compare", "info");
+  }
+
+  const toggle = e.target.closest("[data-toggle-password]");
+  if (toggle) {
+    const input = document.getElementById(toggle.getAttribute("data-toggle-password"));
+    if (!input) return;
+  
+    input.type = input.type === "password" ? "text" : "password";
+  
+    toggle.setAttribute(
+      "aria-label",
+      input.type === "password" ? "Show password" : "Hide password"
+    );
   }
 });
 
 /* ---------- order helpers (used by account + admin + checkout) ---------- */
+
+// Returns a Bootstrap badge representing the current order status.
 function statusBadge(status) {
   const colors = { Processing: "primary", Shipped: "warning", Delivered: "success", Cancelled: "danger" };
-  return '<span class="badge text-bg-' + (colors[status] || "secondary") + '">' + esc(status) + '</span>';
+  return '<span class="badge text-bg-' + (colors[status] || "secondary") + '">' + esc(status) + "</span>";
 }
+
+// Generates the order progress timeline based on its current status.
 function timelineHtml(status) {
   if (status === "Cancelled") return '<div class="alert alert-danger py-2">This order was cancelled</div>';
   const steps = ["Processing", "Shipped", "Delivered"];
   const idx = steps.indexOf(status);
   return '<div class="d-flex text-center my-3">' + steps.map(function (s, i) {
-    return '<div class="flex-fill"><span class="badge rounded-pill text-bg-' + (i <= idx ? "primary" : "secondary") + '">' + (i + 1) + '</span><br><small>' + s + '</small></div>';
-  }).join("") + '</div>';
+    return '<div class="flex-fill"><span class="badge rounded-pill text-bg-' + (i <= idx ? "primary" : "secondary") + '">' + (i + 1) + "</span><br><small>" + s + "</small></div>";
+  }).join("") + "</div>";
 }
+
+// Generates the detailed HTML summary of an order, including items and totals.
 function orderDetailsHtml(o) {
   const rows = o.items.map(function (i) {
-    return '<tr><td>' + i.icon + ' ' + esc(i.name) + '</td><td>x' + i.qty + '</td><td class="text-end">' + money(i.price * i.qty) + '</td></tr>';
+    return "<tr><td>" + esc(i.icon) + " " + esc(i.name) + "</td><td>x" + i.qty + '</td><td class="text-end">' + money(i.price * i.qty) + "</td></tr>";
   }).join("");
   const a = o.address || {};
   return (
-    '<div class="d-flex justify-content-between"><strong>#' + esc(o.id) + '</strong>' + statusBadge(o.status) + '</div>' +
-    '<small class="text-muted">' + fmtDate(o.date) + ' · ' + (o.payment === "cash" ? "Cash on delivery" : "Card") + ' · ' + (o.delivery === "express" ? "Express" : "Standard") + ' delivery</small>' +
+    '<div class="d-flex justify-content-between"><strong>#' + esc(o.id) + "</strong>" + statusBadge(o.status) + "</div>" +
+    '<small class="text-muted">' + fmtDate(o.date) + " · " + (o.payment === "cash" ? "Cash on delivery" : "Card") + " · " + (o.delivery === "express" ? "Express" : "Standard") + " delivery</small>" +
     timelineHtml(o.status) +
-    '<table class="table table-sm"><tbody>' + rows + '</tbody></table>' +
-    '<div class="d-flex justify-content-between"><span>Subtotal</span><span>' + money(o.subtotal) + '</span></div>' +
-    (o.discount ? '<div class="d-flex justify-content-between text-success"><span>Discount</span><span>-' + money(o.discount) + '</span></div>' : '') +
-    '<div class="d-flex justify-content-between"><span>Shipping</span><span>' + money(o.shipping) + '</span></div>' +
-    '<div class="d-flex justify-content-between"><span>Tax</span><span>' + money(o.tax) + '</span></div>' +
-    '<div class="d-flex justify-content-between fw-bold fs-5 mt-1"><span>Total</span><span>' + money(o.total) + '</span></div>' +
-    '<hr><small class="text-muted">Ship to: ' + esc(a.name) + ', ' + esc(a.street) + ', ' + esc(a.city) + ' · ' + esc(a.phone) + '</small>'
+    '<table class="table table-sm"><tbody>' + rows + "</tbody></table>" +
+    '<div class="d-flex justify-content-between"><span>Subtotal</span><span>' + money(o.subtotal) + "</span></div>" +
+    (o.discount ? '<div class="d-flex justify-content-between text-success"><span>Discount</span><span>-' + money(o.discount) + "</span></div>" : "") +
+    '<div class="d-flex justify-content-between"><span>Shipping</span><span>' + money(o.shipping) + "</span></div>" +
+    '<div class="d-flex justify-content-between"><span>Tax</span><span>' + money(o.tax) + "</span></div>" +
+    '<div class="d-flex justify-content-between fw-bold fs-5 mt-1"><span>Total</span><span>' + money(o.total) + "</span></div>" +
+    '<hr><small class="text-muted">Ship to: ' + esc(a.name) + ", " + esc(a.street) + ", " + esc(a.city) + " · " + esc(a.phone) + "</small>"
   );
 }
 
+// Toggles the invalid styling of a form input and returns its validation state.
 function setInvalid(input, bad) { input.classList.toggle("is-invalid", bad); return bad; }
+
+// Checks whether a string matches the basic email address format.
 function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 
+// Creates and initializes the Back to Top button with reduced-motion support.
+function setupBackToTop() {
+  let btn = document.getElementById("backToTop");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "backToTop";
+    btn.className = "back-to-top";
+    btn.type = "button";
+    btn.setAttribute("aria-label", "Back to top");
+    btn.textContent = "↑";
+    document.body.appendChild(btn);
+  }
+  function sync() { btn.classList.toggle("is-visible", window.scrollY > 400); }
+  window.addEventListener("scroll", sync, { passive: true });
+  btn.addEventListener("click", function () {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+  sync();
+}
+
 /* ---------- start of every page ---------- */
+
+// Initializes the database, shared layout components, navigation, breadcrumbs, and page utilities.
 function initPage() {
   initDB();
   applyTheme();
   if (document.getElementById("navbar")) renderNavbar("navbar");
   if (document.getElementById("footer")) renderFooter("footer");
+  syncNavOffset();
+  window.addEventListener("resize", function () {
+    if (window.matchMedia("(min-width: 1200px)").matches) closeMobileNav();
+    syncNavOffset();
+  });
+  renderPageTrail();
+  window.addEventListener("hashchange", function () {
+    if (currentPageName() === "support.html") renderPageTrail();
+  });
+  refreshCounts();
+  setupBackToTop();
+}
+
+// Renders a simplified navigation bar containing only the website brand.
+function renderSimpleNavbar(targetId) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+
+  const skip = '<a class="skip-link" href="#main">Skip to content</a>';
+  const brand = '<a class="brand" href="index.html">Tech<span>Xpress</span></a>';
+
+  target.innerHTML =
+    skip +
+    '<nav class="tx-navbar simple-navbar" aria-label="Main">' +
+      '<div class="container-fluid simple-nav-row">' +
+        brand +
+      '</div>' +
+    '</nav>';
+
+  syncNavOffset();
 }

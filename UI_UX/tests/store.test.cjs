@@ -1,0 +1,10 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const data=new Map();const ctx=vm.createContext({localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}});vm.runInContext(fs.readFileSync('js/store.js','utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+assert.ok(run('getProducts().length > 0'));
+assert.equal(run('addToCart(1,1)'),true);assert.equal(run('cartCount()'),1);assert.equal(run('addToCart(1,999)'),false);assert.equal(run('cartCount()'),1);assert.equal(run('addToCart(3,1)'),false);
+assert.equal(run('applyCoupon("TECH10")'),true);assert.equal(run('applyCoupon("constructor")'),false);assert.equal(run('calcTotals([{price:19.99,qty:1}],"TECH10",0).tax'),1.44);
+assert.ok(run('login("user@techxpress.com","123456")'));assert.equal(run('cartCount()'),1);assert.equal(run('toggleWishlist(1)'),true);assert.equal(run('toggleCompare(1).on'),true);run('toggleCompare(2);toggleCompare(3)');assert.equal(run('toggleCompare(4).full'),true);
+assert.ok(run('createOrder({address:{},delivery:"standard",payment:"cash"})'));assert.equal(run('cartCount()'),0);assert.equal(run('getProduct(1).stock'),41);
+run('logout();login("admin@techxpress.com","admin123");addToCart(1,1)');assert.equal(run('createOrder({address:{},delivery:"standard",payment:"cash"})'),null);
+console.log('Store regression assertions passed.');

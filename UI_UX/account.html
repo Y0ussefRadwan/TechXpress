@@ -1,113 +1,553 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Account - TechXpress</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+    <!-- Basic page settings -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Page information -->
+    <title>My Account - TechXpress</title>
+
+    <meta name="description"
+          content="Manage your TechXpress profile, orders, addresses and password.">
+
+    <meta name="theme-color" content="#0b1f3a">
+
+    <!-- Website icon -->
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+    <!-- Bootstrap and custom styles -->
+    <link href="vendor/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="account-page">
-<div id="navbar"></div>
-<main class="container py-4 account-content">
-  <div class="row g-3">
-    <div class="col-md-3">
-      <div class="list-group tx-card p-2" id="accountMenu">
-        <a href="#dashboard" data-section="dashboard" class="list-group-item list-group-item-action">Dashboard</a>
-        <a href="#profile" data-section="profile" class="list-group-item list-group-item-action">Profile</a>
-        <a href="#orders" data-section="orders" class="list-group-item list-group-item-action">My Orders</a>
-        <a href="wishlist.html" class="list-group-item list-group-item-action">Wishlist</a>
-        <a href="#addresses" data-section="addresses" class="list-group-item list-group-item-action">Addresses</a>
-        <a href="#password" data-section="password" class="list-group-item list-group-item-action">Change Password</a>
-      </div>
+
+<body>
+
+    <!-- Navbar: Generated dynamically using layout.js -->
+    <div id="navbar"></div>
+
+
+    <!-- ==================== Main Account Content ==================== -->
+    <main id="main" class="container page-wrap">
+
+        <div class="row g-3">
+
+
+            <!-- ==================== Account Sidebar ==================== -->
+            <div class="col-md-3">
+
+                <!-- Navigation between account sections -->
+                <nav class="list-group tx-card p-2 account-menu"
+                     id="accountMenu"
+                     aria-label="Account">
+
+                    <a href="#dashboard"
+                       data-section="dashboard"
+                       class="list-group-item list-group-item-action">
+                        Dashboard
+                    </a>
+
+                    <a href="#profile"
+                       data-section="profile"
+                       class="list-group-item list-group-item-action">
+                        Profile
+                    </a>
+
+                    <a href="#orders"
+                       data-section="orders"
+                       class="list-group-item list-group-item-action">
+                        My Orders
+                    </a>
+
+                    <a href="wishlist.html"
+                       class="list-group-item list-group-item-action">
+                        Wishlist
+                    </a>
+
+                    <a href="#addresses"
+                       data-section="addresses"
+                       class="list-group-item list-group-item-action">
+                        Addresses
+                    </a>
+
+                    <a href="#password"
+                       data-section="password"
+                       class="list-group-item list-group-item-action">
+                        Change Password
+                    </a>
+
+                </nav>
+
+            </div>
+
+
+            <!-- ==================== Account Main Sections ==================== -->
+            <div class="col-md-9">
+
+
+                <!-- ==================== Dashboard Section ==================== -->
+                <div id="sec-dashboard" class="acc-section">
+
+                    <!-- Personalized welcome message -->
+                    <h1 class="h3">
+                        Hello, <span id="userName"></span>
+                    </h1>
+
+
+                    <!-- Account statistics -->
+                    <div class="row g-3 my-1">
+
+                        <!-- Total orders -->
+                        <div class="col-12 col-sm-4">
+                            <div class="tx-card">
+                                <small class="text-muted">Orders</small>
+                                <div id="statOrders" class="fs-3 fw-bold"></div>
+                            </div>
+                        </div>
+
+                        <!-- Wishlist items count -->
+                        <div class="col-12 col-sm-4">
+                            <div class="tx-card">
+                                <small class="text-muted">Wishlist items</small>
+                                <div id="statWish" class="fs-3 fw-bold"></div>
+                            </div>
+                        </div>
+
+                        <!-- Saved addresses count -->
+                        <div class="col-12 col-sm-4">
+                            <div class="tx-card">
+                                <small class="text-muted">Saved addresses</small>
+                                <div id="statAddr" class="fs-3 fw-bold"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+
+                    <!-- Recent orders -->
+                    <div class="tx-card mt-3">
+
+                        <div class="d-flex justify-content-between">
+                            <h2 class="h6 mb-0">Recent orders</h2>
+                            <a href="#orders">View all</a>
+                        </div>
+
+                        <!-- Orders table -->
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+
+                                <thead>
+                                    <tr>
+                                        <th>Order</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+
+                                <!-- Recent orders loaded dynamically -->
+                                <tbody id="recentOrders"></tbody>
+
+                            </table>
+                        </div>
+
+                    </div>
+
+
+                    <!-- Default saved address -->
+                    <div class="tx-card mt-3">
+
+                        <h2 class="h6">Default address</h2>
+
+                        <small id="defaultAddress" class="text-muted"></small>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ==================== Profile Section ==================== -->
+                <div id="sec-profile" class="acc-section d-none">
+
+                    <h1 class="h3">Profile</h1>
+
+                    <!-- Profile information form -->
+                    <form id="profileForm" class="tx-card" novalidate>
+
+
+                        <!-- Profile photo -->
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+
+                            <!-- Current profile photo preview -->
+                            <div id="profPhotoPreview"
+                                 class="user-avatar profile-photo">
+                            </div>
+
+                            <div>
+
+                                <label class="form-label mb-1" for="profPhoto">
+                                    Profile photo
+                                </label>
+
+                                <!-- Upload profile image -->
+                                <input id="profPhoto"
+                                       type="file"
+                                       class="form-control"
+                                       accept="image/*">
+
+                                <!-- Remove current profile photo -->
+                                <button type="button"
+                                        id="removePhotoBtn"
+                                        class="btn btn-link btn-sm px-0">
+                                    Remove photo
+                                </button>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Full name -->
+                        <label class="form-label" for="profName">
+                            Full name
+                        </label>
+
+                        <input id="profName"
+                               class="form-control"
+                               autocomplete="name">
+
+                        <div class="invalid-feedback">Required</div>
+
+
+                        <!-- Email address -->
+                        <label class="form-label mt-3" for="profEmail">
+                            Email
+                        </label>
+
+                        <input id="profEmail"
+                               class="form-control"
+                               disabled>
+
+
+                        <!-- Phone number -->
+                        <label class="form-label mt-3" for="profPhone">
+                            Phone
+                        </label>
+
+                        <input id="profPhone"
+                               class="form-control"
+                               autocomplete="tel">
+
+
+                        <!-- Save profile changes -->
+                        <button class="btn btn-primary mt-3" type="submit">
+                            Save changes
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- ==================== My Orders Section ==================== -->
+                <div id="sec-orders" class="acc-section d-none">
+
+                    <h1 class="h3">My Orders</h1>
+
+                    <div class="tx-card">
+
+                        <!-- Orders table -->
+                        <div class="table-responsive">
+
+                            <table class="table align-middle mb-0">
+
+                                <thead>
+                                    <tr>
+                                        <th>Order</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Total</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <!-- Orders loaded dynamically -->
+                                <tbody id="ordersBody"></tbody>
+
+                            </table>
+
+                        </div>
+
+
+                        <!-- Displayed when the user has no orders -->
+                        <p id="noOrders"
+                           class="text-center text-muted d-none my-3">
+
+                            You have no orders yet.
+                            <a href="catalog.html">Start shopping</a>
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ==================== Addresses Section ==================== -->
+                <div id="sec-addresses" class="acc-section d-none">
+
+                    <h1 class="h3">Addresses</h1>
+
+
+                    <!-- Saved addresses displayed dynamically -->
+                    <div id="addressList" class="row g-3 mb-3"></div>
+
+
+                    <!-- Add a new address form -->
+                    <form id="addressForm" class="tx-card" novalidate>
+
+                        <h2 class="h6">Add a new address</h2>
+
+                        <div class="row g-2">
+
+                            <!-- Address label -->
+                            <div class="col-md-4">
+
+                                <label class="visually-hidden" for="addrLabel">
+                                    Label
+                                </label>
+
+                                <input id="addrLabel"
+                                       class="form-control"
+                                       placeholder="Label (Home, Work)">
+
+                            </div>
+
+
+                            <!-- Street address -->
+                            <div class="col-md-8">
+
+                                <label class="visually-hidden" for="addrStreet">
+                                    Street address
+                                </label>
+
+                                <input id="addrStreet"
+                                       class="form-control"
+                                       placeholder="Street address">
+
+                                <div class="invalid-feedback">Required</div>
+
+                            </div>
+
+
+                            <!-- City -->
+                            <div class="col-md-6">
+
+                                <label class="visually-hidden" for="addrCity">
+                                    City
+                                </label>
+
+                                <input id="addrCity"
+                                       class="form-control"
+                                       placeholder="City">
+
+                                <div class="invalid-feedback">Required</div>
+
+                            </div>
+
+
+                            <!-- Phone number -->
+                            <div class="col-md-6">
+
+                                <label class="visually-hidden" for="addrPhone">
+                                    Phone
+                                </label>
+
+                                <input id="addrPhone"
+                                       class="form-control"
+                                       placeholder="Phone">
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Save new address -->
+                        <button class="btn btn-primary mt-3" type="submit">
+                            Save address
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- ==================== Change Password Section ==================== -->
+                <div id="sec-password" class="acc-section d-none">
+
+                    <h1 class="h3">Change Password</h1>
+
+                    <!-- Password update form -->
+                    <form id="passForm"
+                          class="tx-card"
+                          style="max-width:420px"
+                          novalidate>
+
+
+                        <!-- Current password -->
+                        <label class="form-label" for="curPass">
+                            Current password
+                        </label>
+
+                        <div class="password-wrap">
+
+                            <input id="curPass"
+                                   type="password"
+                                   class="form-control"
+                                   autocomplete="current-password">
+
+                            <!-- Toggle password visibility -->
+                            <button type="button"
+                                    class="password-toggle"
+                                    data-toggle-password="curPass"
+                                    aria-label="Show password">
+                                Show
+                            </button>
+
+                            <div class="invalid-feedback">
+                                Wrong password
+                            </div>
+
+                        </div>
+
+
+                        <!-- New password -->
+                        <label class="form-label mt-3" for="newPass">
+                            New password
+                        </label>
+
+                        <div class="password-wrap">
+
+                            <input id="newPass"
+                                   type="password"
+                                   class="form-control"
+                                   autocomplete="new-password">
+
+                            <!-- Toggle password visibility -->
+                            <button type="button"
+                                    class="password-toggle"
+                                    data-toggle-password="newPass"
+                                    aria-label="Show password">
+                                Show
+                            </button>
+
+                            <div class="invalid-feedback">
+                                At least 6 characters
+                            </div>
+
+                        </div>
+
+
+                        <!-- Confirm new password -->
+                        <label class="form-label mt-3" for="newPass2">
+                            Confirm new password
+                        </label>
+
+                        <div class="password-wrap">
+
+                            <input id="newPass2"
+                                   type="password"
+                                   class="form-control"
+                                   autocomplete="new-password">
+
+                            <!-- Toggle password visibility -->
+                            <button type="button"
+                                    class="password-toggle"
+                                    data-toggle-password="newPass2"
+                                    aria-label="Show password">
+                                Show
+                            </button>
+
+                            <div class="invalid-feedback">
+                                Passwords do not match
+                            </div>
+
+                        </div>
+
+
+                        <!-- Submit password changes -->
+                        <button class="btn btn-primary mt-3" type="submit">
+                            Update password
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- ==================== Order Details Modal ==================== -->
+
+    <!-- Popup displaying selected order information -->
+    <div class="modal fade"
+         id="orderModal"
+         tabindex="-1"
+         aria-labelledby="orderModalTitle"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <!-- Modal header -->
+                <div class="modal-header">
+
+                    <h2 class="modal-title h6" id="orderModalTitle">
+                        Order details
+                    </h2>
+
+                    <button class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close">
+                    </button>
+
+                </div>
+
+
+                <!-- Order details loaded dynamically -->
+                <div class="modal-body" id="orderModalBody"></div>
+
+            </div>
+
+        </div>
+
     </div>
 
-    <div class="col-md-9">
-      <!-- dashboard -->
-      <div id="sec-dashboard" class="acc-section">
-        <h3>Hello, <span id="userName"></span></h3>
-        <div class="row g-3 my-1">
-          <div class="col-4"><div class="tx-card"><small class="text-muted">Orders</small><div id="statOrders" class="fs-3 fw-bold"></div></div></div>
-          <div class="col-4"><div class="tx-card"><small class="text-muted">Wishlist items</small><div id="statWish" class="fs-3 fw-bold"></div></div></div>
-          <div class="col-4"><div class="tx-card"><small class="text-muted">Saved addresses</small><div id="statAddr" class="fs-3 fw-bold"></div></div></div>
-        </div>
-        <div class="tx-card mt-3">
-          <div class="d-flex justify-content-between"><h6>Recent orders</h6><a href="#orders">View all</a></div>
-          <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr></thead><tbody id="recentOrders"></tbody></table></div>
-        </div>
-        <div class="tx-card mt-3"><h6>Default address</h6><small id="defaultAddress" class="text-muted"></small></div>
-      </div>
 
-      <!-- profile -->
-      <div id="sec-profile" class="acc-section d-none">
-        <h3>Profile</h3>
-        <form id="profileForm" class="tx-card" novalidate>
-          <label class="form-label">Full name</label>
-          <input id="profName" class="form-control"><div class="invalid-feedback">Required</div>
-          <label class="form-label mt-3">Email</label>
-          <input id="profEmail" class="form-control" disabled>
-          <label class="form-label mt-3">Phone</label>
-          <input id="profPhone" class="form-control">
-          <button class="btn btn-primary mt-3">Save changes</button>
-        </form>
-      </div>
+    <!-- Footer: Generated dynamically using layout.js -->
+    <div id="footer"></div>
 
-      <!-- orders -->
-      <div id="sec-orders" class="acc-section d-none">
-        <h3>My Orders</h3>
-        <div class="tx-card">
-          <div class="table-responsive"><table class="table align-middle mb-0">
-            <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th><th></th></tr></thead>
-            <tbody id="ordersBody"></tbody>
-          </table></div>
-          <p id="noOrders" class="text-center text-muted d-none my-3">You have no orders yet. <a href="catalog.html">Start shopping</a></p>
-        </div>
-      </div>
 
-      <!-- addresses -->
-      <div id="sec-addresses" class="acc-section d-none">
-        <h3>Addresses</h3>
-        <div id="addressList" class="row g-3 mb-3"></div>
-        <form id="addressForm" class="tx-card" novalidate>
-          <h6>Add a new address</h6>
-          <div class="row g-2">
-            <div class="col-md-4"><input id="addrLabel" class="form-control" placeholder="Label (Home, Work)"></div>
-            <div class="col-md-8"><input id="addrStreet" class="form-control" placeholder="Street address"><div class="invalid-feedback">Required</div></div>
-            <div class="col-md-6"><input id="addrCity" class="form-control" placeholder="City"><div class="invalid-feedback">Required</div></div>
-            <div class="col-md-6"><input id="addrPhone" class="form-control" placeholder="Phone"></div>
-          </div>
-          <button class="btn btn-primary mt-3">Save address</button>
-        </form>
-      </div>
+    <!-- ==================== JavaScript Files ==================== -->
 
-      <!-- password -->
-      <div id="sec-password" class="acc-section d-none">
-        <h3>Change Password</h3>
-        <form id="passForm" class="tx-card" style="max-width:420px" novalidate>
-          <label class="form-label">Current password</label>
-          <input id="curPass" type="password" class="form-control"><div class="invalid-feedback">Wrong password</div>
-          <label class="form-label mt-3">New password</label>
-          <input id="newPass" type="password" class="form-control"><div class="invalid-feedback">At least 6 characters</div>
-          <label class="form-label mt-3">Confirm new password</label>
-          <input id="newPass2" type="password" class="form-control"><div class="invalid-feedback">Passwords do not match</div>
-          <button class="btn btn-primary mt-3">Update password</button>
-        </form>
-      </div>
-    </div>
-  </div>
-</main>
+    <!-- Bootstrap JavaScript -->
+    <script src="vendor/bootstrap.bundle.min.js"></script>
 
-<div class="modal fade" id="orderModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <div class="modal-header"><h6 class="modal-title">Order details</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
-    <div class="modal-body" id="orderModalBody"></div>
-  </div></div>
-</div>
-<div id="footer"></div>
+    <!-- Store database and shared data functions -->
+    <script src="js/store.js"></script>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="js/store.js"></script>
-<script src="js/layout.js"></script>
-<script src="js/account.js"></script>
+    <!-- Shared layout: Navbar, footer and common components -->
+    <script src="js/layout.js"></script>
+
+    <!-- Account functionality: Profile, orders, addresses and password -->
+    <script src="js/account.js"></script>
+
 </body>
 </html>

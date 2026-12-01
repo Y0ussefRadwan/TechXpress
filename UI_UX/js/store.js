@@ -30,7 +30,7 @@ function esc(s) {   // protects the page from HTML injection
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
   });
 }
-function money(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+function money(n) { return "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
 function fmtDate(iso) { return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
 
 /* ---------- seed data (first run only) ---------- */
@@ -126,7 +126,7 @@ function login(email, password) {
   if (!u) return null;
   const guestCart = DB.read("tx_cart_guest", []);
   DB.write("tx_session", { email: u.email });
-  guestCart.forEach(function (i) { addToCart(i.id, i.qty); });   // keep what the guest added
+  guestCart.forEach(function (i) { const p = getProduct(i.id); const existing = getCart().find(x => x.id === i.id); const qty = p ? Math.min(i.qty, p.stock - (existing ? existing.qty : 0)) : 0; if (qty > 0) addToCart(i.id, qty); });   // keep what the guest added
   DB.remove("tx_cart_guest");
   return u;
 }
@@ -149,7 +149,7 @@ function updateUser(email, changes) {
 
 /* ---------- cart (one per user, guests have their own) ---------- */
 function cartKey() { const u = currentUser(); return "tx_cart_" + (u ? u.email : "guest"); }
-function getCart() { return DB.read(cartKey(), []); }
+function getCart() { return DB.read(cartKey(), []).filter(i => getProduct(i.id)); }
 function saveCart(c) { DB.write(cartKey(), c); }
 
 function addToCart(id, qty) {
@@ -157,7 +157,8 @@ function addToCart(id, qty) {
   if (!p || p.stock <= 0) return false;
   const cart = getCart();
   const item = cart.find(function (i) { return i.id === p.id; });
-  if (item) item.qty = Math.min(item.qty + qty, p.stock);
+  if (!Number.isInteger(qty) || qty < 1 || (item ? item.qty : 0) + qty > p.stock) return false;
+  if (item) item.qty += qty;
   else cart.push({ id: p.id, qty: Math.min(qty, p.stock) });
   saveCart(cart);
   return true;
@@ -175,7 +176,7 @@ function cartCount() { return getCart().reduce(function (s, i) { return s + i.qt
 function cartLines() {   // cart items + full product, "out" = no stock left
   return getCart().map(function (i) {
     const p = getProduct(i.id);
-    return p ? { product: p, qty: i.qty, out: p.stock <= 0 } : null;
+    return p ? { product: p, qty: i.qty, out: p.stock < i.qty } : null;
   }).filter(Boolean);
 }
 
@@ -183,7 +184,7 @@ function cartLines() {   // cart items + full product, "out" = no stock left
 function getCoupon() { return DB.read("tx_coupon", ""); }
 function applyCoupon(code) {
   code = String(code).trim().toUpperCase();
-  if (!COUPONS[code]) return false;
+  if (!Object.prototype.hasOwnProperty.call(COUPONS, code)) return false;
   DB.write("tx_coupon", code);
   return true;
 }
@@ -196,9 +197,9 @@ function shippingFor(subtotal, delivery) {
 }
 function calcTotals(items, couponCode, shipping) {   // items: [{price, qty}]
   const subtotal = items.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
-  const percent = COUPONS[couponCode] || 0;
-  const discount = Math.round(subtotal * percent / 100);
-  const tax = Math.round((subtotal - discount) * TAX_RATE);
+  const percent = Object.prototype.hasOwnProperty.call(COUPONS, couponCode) ? COUPONS[couponCode] : 0;
+  const discount = Math.round(subtotal * percent) / 100;
+  const tax = Math.round((subtotal - discount) * TAX_RATE * 100) / 100;
   const total = subtotal - discount + shipping + tax;
   return { subtotal: subtotal, discount: discount, shipping: shipping, tax: tax, total: total };
 }
@@ -219,11 +220,18 @@ function toggleWishlist(id) {   // returns true if now in wishlist
 }
 
 /* ---------- compare (max 3 products) ---------- */
-function getCompare() { return DB.read("tx_compare", []); }
+function getCompare() {
+  return DB.read("tx_compare", []).map(Number).filter(function (n) { return n && !isNaN(n); });
+}
 function toggleCompare(id) {    // returns {on, full}
   id = Number(id);
   let list = getCompare();
-  if (list.includes(id)) { list = list.filter(function (x) { return x !== id; }); DB.write("tx_compare", list); return { on: false, full: false }; }
+  const i = list.indexOf(id);
+  if (i !== -1) {
+    list.splice(i, 1);
+    DB.write("tx_compare", list);
+    return { on: false, full: false };
+  }
   if (list.length >= 3) return { on: false, full: true };
   list.push(id);
   DB.write("tx_compare", list);
@@ -239,7 +247,7 @@ function getOrder(id) { return getAllOrders().find(function (o) { return o.id ==
 function createOrder(data) {    // data: {address, delivery, payment}  -> builds the order from the cart
   const user = currentUser();
   const lines = cartLines().filter(function (l) { return !l.out; });
-  if (!user || lines.length === 0) return null;
+  if (!user || user.role === "admin" || lines.length === 0 || lines.length !== getCart().length) return null;
 
   const items = lines.map(function (l) {
     return { id: l.product.id, name: l.product.name, icon: l.product.icon, price: l.product.price, qty: Math.min(l.qty, l.product.stock) };

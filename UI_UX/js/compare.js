@@ -12,7 +12,7 @@ function renderCompare() {
   list.forEach(function (p) { Object.keys(p.specs || {}).forEach(function (k) { if (!keys.includes(k)) keys.push(k); }); });
 
   let html = '<table class="table align-middle text-center"><thead><tr><th></th>' + list.map(function (p) {
-    return '<th><button class="btn btn-sm text-danger float-end" data-remove="' + p.id + '">✕</button><div class="fs-1">' + p.icon + '</div>' +
+    return '<th><button class="btn btn-sm text-danger float-end" data-remove="' + p.id + '">✕</button><div class="compare-product-media">' + productArt(p) + '</div>' +
       '<a href="product-details.html?id=' + p.id + '" class="text-reset text-decoration-none">' + esc(p.name) + '</a><br><small class="text-muted">' + esc(p.brand) + '</small></th>';
   }).join("") + '</tr></thead><tbody>';
 
@@ -30,8 +30,8 @@ function renderCompare() {
 
 document.getElementById("compareBox").addEventListener("click", function (e) {
   const rm = e.target.closest("[data-remove]");
-  if (rm) { toggleCompare(rm.dataset.remove); renderCompare(); }
+  if (rm) { toggleCompare(rm.dataset.remove); renderCompare(); refreshCounts(); }
 });
-document.getElementById("clearBtn").addEventListener("click", function () { clearCompare(); renderCompare(); });
+document.getElementById("clearBtn").addEventListener("click", function () { clearCompare(); renderCompare(); refreshCounts(); });
 
 renderCompare();

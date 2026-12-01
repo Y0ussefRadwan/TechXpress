@@ -6,23 +6,23 @@ function renderCart() {
   const hasOut = lines.some(function (l) { return l.out; });
 
   document.getElementById("cartItems").innerHTML = lines.length === 0
-    ? '<div class="text-center py-4"><p class="text-muted">Your cart is empty</p><a href="catalog.html" class="btn btn-outline-primary">Browse products</a></div>'
+    ? '<div class="empty-state py-4"><p class="text-muted">Your cart is empty</p><a href="catalog.html" class="btn btn-outline-primary">Browse products</a></div>'
     : lines.map(function (l) {
         const p = l.product;
         return (
-          '<div class="d-flex align-items-center gap-3 border-bottom py-3">' +
-            '<a href="product-details.html?id=' + p.id + '" class="tx-card fs-3 text-decoration-none">' + p.icon + '</a>' +
-            '<div class="flex-grow-1"><a href="product-details.html?id=' + p.id + '" class="fw-semibold text-reset text-decoration-none">' + esc(p.name) + '</a><br>' +
-              (l.out ? '<span class="badge text-bg-danger">Out of stock, remove to continue</span>' : '<small class="text-muted">' + (p.stock <= 5 ? "Only " + p.stock + " left" : "In stock") + '</small>') +
-            '</div>' +
-            '<div class="input-group" style="width:120px">' +
-              '<button class="btn btn-outline-secondary btn-sm" data-id="' + p.id + '" data-action="minus">−</button>' +
-              '<span class="form-control form-control-sm text-center">' + l.qty + '</span>' +
-              '<button class="btn btn-outline-secondary btn-sm" data-id="' + p.id + '" data-action="plus">+</button>' +
-            '</div>' +
-            '<strong style="width:80px;text-align:right">' + money(p.price * l.qty) + '</strong>' +
-            '<button class="btn btn-sm text-danger" data-id="' + p.id + '" data-action="remove">✕</button>' +
-          '</div>'
+          '<div class="cart-line">' +
+            '<a href="product-details.html?id=' + p.id + '" class="tx-card product-thumb text-decoration-none p-2" aria-label="' + esc(p.name) + '">' + productArt(p) + "</a>" +
+            '<div class="flex-grow-1"><a href="product-details.html?id=' + p.id + '" class="fw-semibold text-reset text-decoration-none">' + esc(p.name) + "</a><br>" +
+              (l.out ? '<span class="badge text-bg-danger">Insufficient stock — reduce quantity or remove</span>' : '<small class="text-muted">' + (p.stock <= 5 ? "Only " + p.stock + " left" : "In stock") + "</small>") +
+            "</div>" +
+            '<div class="input-group cart-qty" style="width:120px">' +
+              '<button class="btn btn-outline-secondary btn-sm" type="button" data-id="' + p.id + '" data-action="minus" aria-label="Decrease quantity">−</button>' +
+              '<span class="form-control form-control-sm text-center">' + l.qty + "</span>" +
+              '<button class="btn btn-outline-secondary btn-sm" type="button" data-id="' + p.id + '" data-action="plus" aria-label="Increase quantity">+</button>' +
+            "</div>" +
+            '<strong class="cart-price" style="min-width:80px;text-align:right">' + money(p.price * l.qty) + "</strong>" +
+            '<button class="btn btn-sm text-danger" type="button" data-id="' + p.id + '" data-action="remove" aria-label="Remove item">✕</button>' +
+          "</div>"
         );
       }).join("");
 
