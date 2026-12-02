@@ -1,5 +1,5 @@
 
-Demo : https://techxpressoriginal.vercel.app/
+Demo : https://techxpressuiux.vercel.app/
 
 TechXpress - front-end (HTML + CSS + JavaScript + Bootstrap)
 ============================================================
