@@ -124,7 +124,8 @@ function startAdmin() {
       id: id, name: name.value.trim(), brand: brand.value.trim(), cat: document.getElementById("pCat").value,
       price: Number(price.value), old: Number(document.getElementById("pOld").value) || 0, stock: Number(stock.value),
       icon: document.getElementById("pIcon").value.trim() || "📦", badge: document.getElementById("pBadge").value.trim(),
-      desc: document.getElementById("pDesc").value.trim(), specs: specs
+      desc: document.getElementById("pDesc").value.trim(), specs: specs,
+      imageUrl: id ? (getProduct(id) || {}).imageUrl : undefined
     });
     productModal.hide();
     renderAll();

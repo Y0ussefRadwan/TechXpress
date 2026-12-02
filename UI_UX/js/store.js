@@ -34,27 +34,6 @@ function money(n) { return "$" + Number(n).toLocaleString("en-US", {minimumFract
 function fmtDate(iso) { return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
 
 /* ---------- seed data (first run only) ---------- */
-function lap(cpu, ram, ssd, disp, bat) { return { Processor: cpu, Memory: ram, Storage: ssd, Display: disp, Battery: bat }; }
-function phn(screen, camera, sto, bat) { return { Screen: screen, Camera: camera, Storage: sto, Battery: bat }; }
-function aud(type, bat, anc) { return { Type: type, Battery: bat, "Noise cancelling": anc }; }
-function wea(disp, bat, water) { return { Display: disp, Battery: bat, "Water resistance": water }; }
-
-const SEED_PRODUCTS = [
-  { id: 1,  name: "Aero Laptop 14",    brand: "Voltix",   cat: "Laptops",   price: 1299, old: 1449, icon: "💻", stock: 42,  badge: "FEATURED", desc: "Ultra-light 14-inch laptop with a 2.8K display, all-day battery and a quiet cooling system.", specs: lap("8-core 3.2 GHz", "16 GB", "512 GB SSD", "14-inch 2.8K OLED", "Up to 18 h") },
-  { id: 2,  name: "Pulse Phone X",     brand: "Novalink", cat: "Phones",    price: 899,  old: 999,  icon: "📱", stock: 30,  badge: "-10%",     desc: "Flagship phone with a bright OLED screen and a 50 MP camera.", specs: phn("6.5-inch OLED", "50 MP", "256 GB", "5000 mAh") },
-  { id: 3,  name: "Air Book 13",       brand: "Novalink", cat: "Laptops",   price: 999,  old: 0,    icon: "💻", stock: 0,   badge: "",         desc: "Thin and light 13-inch laptop for work and study.", specs: lap("6-core 2.9 GHz", "16 GB", "512 GB SSD", "13-inch IPS", "Up to 14 h") },
-  { id: 4,  name: "Studio Headphones", brand: "Sonar",    cat: "Audio",     price: 249,  old: 0,    icon: "🎧", stock: 60,  badge: "NEW",      desc: "Over-ear headphones with deep bass and active noise cancelling.", specs: aud("Over-ear", "40 h", "Yes") },
-  { id: 5,  name: "Fit Watch 5",       brand: "Pulse",    cat: "Wearables", price: 329,  old: 0,    icon: "⌚", stock: 3,   badge: "",         desc: "Smart watch with GPS, heart-rate tracking and a week of battery.", specs: wea("1.4-inch AMOLED", "7 days", "5 ATM") },
-  { id: 6,  name: "Creator 17",        brand: "Voltix",   cat: "Laptops",   price: 2199, old: 0,    icon: "💻", stock: 2,   badge: "",         desc: "Powerful 17-inch laptop built for editing and 3D work.", specs: lap("12-core 3.6 GHz", "32 GB", "1 TB SSD", "17-inch 4K", "Up to 10 h") },
-  { id: 7,  name: "Lite Book 12",      brand: "Sonar",    cat: "Laptops",   price: 699,  old: 0,    icon: "💻", stock: 25,  badge: "NEW",      desc: "Affordable 12-inch laptop for everyday tasks.", specs: lap("4-core 2.4 GHz", "8 GB", "256 GB SSD", "12-inch IPS", "Up to 10 h") },
-  { id: 8,  name: "Mirror Cam",        brand: "Lenzo",    cat: "Cameras",   price: 749,  old: 0,    icon: "📷", stock: 3,   badge: "",         desc: "Compact mirrorless camera with 4K video.", specs: { Sensor: "24 MP APS-C", Video: "4K 60fps", Lens: "Interchangeable" } },
-  { id: 9,  name: "Aero Laptop 16",    brand: "Voltix",   cat: "Laptops",   price: 1599, old: 1799, icon: "💻", stock: 15,  badge: "-11%",     desc: "Big-screen 16-inch laptop with a 3.2K OLED display.", specs: lap("10-core 3.4 GHz", "32 GB", "1 TB SSD", "16-inch 3.2K OLED", "Up to 16 h") },
-  { id: 10, name: "Pro Station 15",    brand: "Voltix",   cat: "Laptops",   price: 1899, old: 0,    icon: "💻", stock: 12,  badge: "",         desc: "Workstation-class 15-inch laptop.", specs: lap("12-core 3.8 GHz", "32 GB", "1 TB SSD", "15-inch 4K", "Up to 9 h") },
-  { id: 11, name: "Pulse Phone Mini",  brand: "Novalink", cat: "Phones",    price: 599,  old: 0,    icon: "📱", stock: 18,  badge: "",         desc: "Small phone, big performance.", specs: phn("5.8-inch OLED", "48 MP", "128 GB", "4000 mAh") },
-  { id: 12, name: "Bass Buds",         brand: "Sonar",    cat: "Audio",     price: 129,  old: 0,    icon: "🎧", stock: 80,  badge: "",         desc: "True wireless earbuds with punchy bass.", specs: aud("In-ear", "24 h", "No") },
-  { id: 13, name: "Fit Band 3",        brand: "Pulse",    cat: "Wearables", price: 99,   old: 0,    icon: "⌚", stock: 120, badge: "",         desc: "Slim fitness band with two weeks of battery.", specs: wea("1.1-inch AMOLED", "14 days", "5 ATM") }
-];
-
 const SEED_USERS = [
   { name: "Admin",          email: "admin@techxpress.com", password: "admin123", role: "admin",    phone: "", addresses: [] },
   { name: "Youssef Farouk", email: "user@techxpress.com",  password: "123456",   role: "customer", phone: "01000000000", addresses: [{ id: 1, label: "Home", street: "12 Nile St", city: "Cairo, Egypt", phone: "01000000000", isDefault: true }] },
@@ -66,9 +45,10 @@ function daysAgo(n) { return new Date(Date.now() - n * 86400000).toISOString(); 
 
 function seedOrder(no, email, items, status, days, payment) {
   const lines = items.map(function (i) {
-    const p = SEED_PRODUCTS.find(function (x) { return x.id === i[0]; });
-    return { id: p.id, name: p.name, icon: p.icon, price: p.price, qty: i[1] };
-  });
+    const p = typeof IMPORTED_PRODUCTS === "undefined" ? null : IMPORTED_PRODUCTS[i[0]];
+    return p ? { id: p.id, name: p.name, icon: p.icon, price: p.price, qty: i[1] } : null;
+  }).filter(Boolean);
+  if (!lines.length) return null;
   const sub = lines.reduce(function (s, l) { return s + l.price * l.qty; }, 0);
   const t = calcTotals(lines, "", 15);
   return { id: "TX-" + no, email: email, items: lines, subtotal: sub, discount: 0, shipping: 15, tax: t.tax, total: t.total,
@@ -77,8 +57,26 @@ function seedOrder(no, email, items, status, days, payment) {
 }
 
 function initDB() {
+  initBase();
+  mergeImportedProducts();
+}
+
+/* Adds the cleaned dataset (js/imported-products.js) once, even on browsers that were already seeded.
+   When the real backend exists, delete this function and the script tag: the data lives in SQL Server. */
+function mergeImportedProducts() {
+  const list = getProducts().filter(function (p) { return p.id < 1 || p.id > 13; });
+  if (typeof IMPORTED_PRODUCTS === "undefined" || DB.read("tx_imported_v1", false)) {
+    DB.write("tx_products", list);
+    return;
+  }
+  const have = new Set(list.map(function (p) { return p.id; }));
+  IMPORTED_PRODUCTS.forEach(function (p) { if (!have.has(p.id)) list.push(p); });
+  DB.write("tx_products", list);
+  DB.write("tx_imported_v1", true);
+}
+
+function initBase() {
   if (DB.read("tx_seeded_v1", false)) return;
-  DB.write("tx_products", SEED_PRODUCTS);
   DB.write("tx_users", SEED_USERS);
   DB.write("tx_orders", [
     seedOrder(1042, "user@techxpress.com", [[1, 1], [4, 2]], "Shipped", 11, "card"),
@@ -89,7 +87,7 @@ function initDB() {
     seedOrder(1030, "omar@example.com", [[9, 1]], "Delivered", 55, "card"),
     seedOrder(1025, "sara@example.com", [[10, 1]], "Delivered", 85, "card"),
     seedOrder(1020, "sara@example.com", [[6, 1], [13, 1]], "Delivered", 120, "card")
-  ]);
+  ].filter(Boolean));
   DB.write("tx_seeded_v1", true);
 }
 

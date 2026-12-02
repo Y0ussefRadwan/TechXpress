@@ -473,11 +473,8 @@ function stockBadge(p) {
   return '<span class="badge text-bg-success">In stock</span>';
 }
 
-// Seed products are fictional: use individual concept illustrations, not stock photos.
-// Match the identity as well as ID so an admin-created/replaced product never gets the wrong image.
 function productImagePath(p) {
-  const seed = SEED_PRODUCTS.find(s => s.id === p.id && s.name === p.name && s.brand === p.brand && s.cat === p.cat);
-  return seed ? 'assets/products/' + seed.id + '.svg' : null;
+  return p.imageUrl && /^https:\/\//.test(p.imageUrl) ? p.imageUrl : null;
 }
 
 // Generates the product image or an unavailable-image placeholder.
@@ -485,8 +482,8 @@ function productArt(p, cls = "device-art") {
   const cat = CATEGORIES.find(c => c.name === p.cat);
   const src = p.id == null && cat ? 'assets/' + cat.name.toLowerCase() + '.svg' : productImagePath(p);
   if (!src) return '<span class="product-image-placeholder">Image unavailable</span>';
-  const alt = p.name ? p.name + ' — illustrative product image' : '';
-  return '<img class="' + cls + '" src="' + src + '" alt="' + esc(alt) + '" loading="lazy" width="320" height="220">';
+  const alt = p.name ? p.name + (p.imageUrl ? '' : ' — illustrative product image') : '';
+  return '<img class="' + cls + '" src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy" width="320" height="220">';
 }
 
 // Replaces failed product images with a clear placeholder.

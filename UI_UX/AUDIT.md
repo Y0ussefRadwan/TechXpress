@@ -37,3 +37,6 @@ Scope: approved design preserved. Only footer layout, home navbar, and product i
 - All 13 distinct SVGs parsed and decoded in Chromium product-detail fixtures, with matching product identities and contain sizing; cart, compare and wishlist image previews also decoded.
 - Static local HTML links/resources checked. No JavaScript page errors in the final fixture runs.
 - Direct HTTP browser navigation was blocked by the environment (ERR_BLOCKED_BY_ADMINISTRATOR), so full end-to-end URL navigation and real LocalStorage persistence were not tested in the browser. Firefox/Safari and physical devices were not tested. Use Live Server for final integration verification. This remains a frontend demo, not a secure backend-connected store.
+
+## Imported dataset (revision 3)
+Added `js/imported-products.js` (234 cleaned Amazon products, ids 1001+) loaded before `store.js` on all 13 pages; `mergeImportedProducts()` appends them once (flag `tx_imported_v1`) to existing localStorage. `productImagePath` uses `imageUrl` when present (src now escaped); admin edit keeps `imageUrl`. Tests: `node tests/store.test.cjs`, `node tests/imported.test.cjs`. Not verified in a real browser (remote Amazon images, layout of long names).

@@ -80,10 +80,47 @@ function render() {
 
   // pagination
   let buttons = "";
-  for (let i = 1; i <= pages; i++) {
-    buttons += '<li class="page-item ' + (i === currentPage ? "active" : "") + '"><button class="page-link" data-page="' + i + '">' + i + '</button></li>';
+  function addPage(page) {
+    buttons += '<li class="page-item ' + (page === currentPage ? "active" : "") + '">' +
+      '<button class="page-link" type="button" data-page="' + page + '" aria-label="Page ' + page + '"' +
+      (page === currentPage ? ' aria-current="page"' : "") + '>' + page + '</button></li>';
   }
-  document.getElementById("pagination").innerHTML = pages > 1 ? buttons : "";
+  function addEllipsis() {
+    buttons += '<li class="page-item disabled"><span class="page-link" aria-hidden="true">&hellip;</span></li>';
+  }
+
+  if (pages > 1) {
+    buttons += '<li class="page-item' + (currentPage === 1 ? " disabled" : "") + '">' +
+      '<button class="page-link" type="button" data-page="' + (currentPage - 1) + '" aria-label="Previous page"' +
+      (currentPage === 1 ? " disabled" : "") + '>&laquo;</button></li>';
+
+    if (pages <= 5) {
+      for (let i = 1; i <= pages; i++) addPage(i);
+    } else if (currentPage <= 3) {
+      addPage(1);
+      addPage(2);
+      addPage(3);
+      addEllipsis();
+      addPage(pages);
+    } else if (currentPage >= pages - 2) {
+      addPage(1);
+      addEllipsis();
+      for (let i = pages - 2; i <= pages; i++) addPage(i);
+    } else {
+      addPage(1);
+      addEllipsis();
+      addPage(currentPage - 1);
+      addPage(currentPage);
+      addPage(currentPage + 1);
+      addEllipsis();
+      addPage(pages);
+    }
+
+    buttons += '<li class="page-item' + (currentPage === pages ? " disabled" : "") + '">' +
+      '<button class="page-link" type="button" data-page="' + (currentPage + 1) + '" aria-label="Next page"' +
+      (currentPage === pages ? " disabled" : "") + '>&raquo;</button></li>';
+  }
+  document.getElementById("pagination").innerHTML = buttons;
 }
 
 function clearFilters() {
@@ -96,7 +133,11 @@ function clearFilters() {
 }
 
 document.getElementById("pagination").addEventListener("click", function (e) {
-  if (e.target.dataset.page) { currentPage = Number(e.target.dataset.page); render(); window.scrollTo(0, 0); }
+  const button = e.target.closest("[data-page]");
+  if (!button || button.disabled) return;
+  currentPage = Number(button.dataset.page);
+  render();
+  window.scrollTo(0, 0);
 });
 document.getElementById("filterChips").addEventListener("click", function (e) {
   const chip = e.target.closest(".chip");
