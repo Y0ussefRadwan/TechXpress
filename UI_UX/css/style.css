@@ -899,30 +899,6 @@ main section.mb-4 { margin-bottom:2.25rem!important; }
     margin-top: .3rem;
 }
 
-/* Demo credentials */
-.login-demo {
-    display: flex;
-    flex-direction: column;
-    gap: .3rem;
-    margin-top: 1.6rem;
-    padding: 1rem;
-    border-radius: 12px;
-    background: var(--page-bg);
-    border: 1px solid var(--border);
-}
-
-.login-demo p {
-    color: var(--text);
-    font-size: .82rem;
-    font-weight: 700;
-}
-
-.login-demo small {
-    color: var(--muted);
-    font-size: .75rem;
-    overflow-wrap: anywhere;
-}
-
 /* Login page navbar refinements */
 #navbar .tx-navbar {
     background: #0b1f3a;
@@ -940,11 +916,6 @@ main section.mb-4 { margin-bottom:2.25rem!important; }
     border-radius: 9px;
 }
 
-/* Dark mode */
-body.dark .login-demo {
-    background: #101a2c;
-    border-color: var(--border);
-}
 
 body.dark .login-form-icon {
     background: rgba(139, 181, 255, .12);
