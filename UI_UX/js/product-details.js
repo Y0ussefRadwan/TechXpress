@@ -1,7 +1,7 @@
 
 /* =====================================================================
    product-details.js
-   Product details page with 4 empty image placeholders
+   Product details page
    ===================================================================== */
 
    initPage();
@@ -34,23 +34,6 @@
      const dBadge = document.getElementById("discountBadge");
      dBadge.textContent = product.badge;
      dBadge.classList.toggle("d-none", !product.badge);
-   
-     // Four empty image placeholders
-     document.getElementById("thumbs").innerHTML = Array.from(
-       { length: 4 },
-       function (_, index) {
-         return `
-           <button
-             type="button"
-             class="product-gallery-thumb"
-             aria-label="Product image ${index + 1}"
-             title="Image ${index + 1}"
-           >
-             <span>+</span>
-           </button>
-         `;
-       }
-     ).join("");
    
      // Stock status
      const sBadge = document.getElementById("stockBadge");
