@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Support - TechXpress";
+    ViewData["Description"] = "Shipping, returns and contact information for TechXpress.";
+}
+
+<main id="main" class="container page-wrap">
+  <h1 class="h3 mb-4">Support</h1>
+  <div class="row g-3">
+<section id="shipping" class="col-lg-6">
+  <div class="tx-card support-card h-100">
+    <h2>Shipping</h2>
+    <p class="text-muted mb-0">Standard delivery is free on orders over $100 and usually takes 3–5 days. Express delivery is $15 and usually takes 1–2 days. Shipping is calculated at checkout based on your cart and delivery option.</p>
+  </div>
+</section>
+<section id="returns" class="col-lg-6">
+  <div class="tx-card support-card h-100">
+    <h2>Returns</h2>
+    <p class="text-muted mb-0">You can return unused items within 30 days of delivery. Start a return from your order details in My Orders after signing in. Refunds follow the original payment method once the return is received.</p>
+  </div>
+</section>
+<section id="contact" class="col-12">
+  <div class="tx-card support-card">
+    <h2>Contact</h2>
+    <p class="text-muted">Use this form to send a message. It is stored locally in this demo until a real support inbox is connected.</p>
+    <form id="contactForm" class="row g-3" novalidate>
+      <div class="col-md-6">
+        <label class="form-label" for="contactName">Name</label>
+        <input id="contactName" class="form-control" autocomplete="name">
+        <div class="invalid-feedback">Required</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="contactEmail">Email</label>
+        <input id="contactEmail" type="email" class="form-control" autocomplete="email">
+        <div class="invalid-feedback">Enter a valid email address</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="contactMessage">Message</label>
+        <textarea id="contactMessage" class="form-control" rows="4"></textarea>
+        <div class="invalid-feedback">Please write a message</div>
+      </div>
+      <div class="col-12">
+        <button class="btn btn-primary" type="submit">Send message</button>
+      </div>
+    </form>
+  </div>
+</section>
+  </div>
+</main>
+
+@section Scripts {
+    <script>
+    initPage();
+    document.getElementById("contactForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = document.getElementById("contactName");
+      var email = document.getElementById("contactEmail");
+      var msg = document.getElementById("contactMessage");
+      var bad = [
+    setInvalid(name, name.value.trim() === ""),
+    setInvalid(email, !isEmail(email.value.trim())),
+    setInvalid(msg, msg.value.trim() === "")
+      ];
+      if (bad.indexOf(true) !== -1) return;
+      var list = DB.read("tx_contact", []);
+      list.push({ name: name.value.trim(), email: email.value.trim(), message: msg.value.trim(), date: new Date().toISOString() });
+      DB.write("tx_contact", list);
+      this.reset();
+      showToast("Message saved locally. No message was sent (demo).");
+    });
+    </script>
+}
