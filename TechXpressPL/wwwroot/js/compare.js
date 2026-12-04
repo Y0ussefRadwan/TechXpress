@@ -1,11 +1,33 @@
 initPage();
 
-function renderCompare() {
-  const list = getCompare().map(getProduct).filter(Boolean);
-  document.getElementById("compareEmpty").classList.toggle("d-none", list.length > 0);
-  document.getElementById("compareBox").classList.toggle("d-none", list.length === 0);
-  document.getElementById("clearBtn").classList.toggle("d-none", list.length === 0);
-  if (list.length === 0) return;
+let compareRequest = 0;
+
+async function renderCompare() {
+  const ids = getCompare();
+  document.getElementById("compareEmpty").classList.toggle("d-none", ids.length > 0);
+  document.getElementById("compareBox").classList.toggle("d-none", ids.length === 0);
+  document.getElementById("clearBtn").classList.toggle("d-none", ids.length === 0);
+  if (ids.length === 0) return;
+
+  const mine = ++compareRequest;
+  let list;
+  try {
+    list = (await Api.getProductsByIds(ids)).map(toUiProduct);
+  } catch (e) {
+    if (mine !== compareRequest) return;
+    document.getElementById("compareBox").innerHTML =
+      '<div class="alert alert-danger" role="alert">Could not load the products to compare. ' +
+      '<button class="btn btn-link p-0 align-baseline" type="button" id="retryCompare">Try again</button></div>';
+    return;
+  }
+  if (mine !== compareRequest) return;   // a newer render is running
+  cacheProducts(list);                   // temporary bridge for the Add to Cart buttons
+
+  // products that no longer exist or were deactivated are dropped from the compare list
+  const found = list.map(function (p) { return p.id; });
+  ids.filter(function (id) { return !found.includes(id); }).forEach(function (id) { toggleCompare(id); });
+  refreshCounts();
+  if (list.length === 0) { renderCompare(); return; }
 
   // all spec names used by the selected products
   const keys = [];
@@ -29,6 +51,7 @@ function renderCompare() {
 }
 
 document.getElementById("compareBox").addEventListener("click", function (e) {
+  if (e.target.closest("#retryCompare")) { renderCompare(); return; }
   const rm = e.target.closest("[data-remove]");
   if (rm) { toggleCompare(rm.dataset.remove); renderCompare(); refreshCounts(); }
 });

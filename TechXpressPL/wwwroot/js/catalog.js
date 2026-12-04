@@ -1,84 +1,104 @@
 initPage();
 
 const params = new URLSearchParams(location.search);
-const category = params.get("cat") || "";
-const query = (params.get("q") || "").trim().toLowerCase();
+const categoryName = params.get("cat") || "";
+const searchText = (params.get("q") || "").trim();
 const dealsOnly = params.get("deals") === "1";
-const pageSize = 6;
+const pageSize = 12;
+
 let currentPage = 1;
 let colClass = "col-12 col-md-6 col-xl-4";
+let categoryId = null;     // resolved from ?cat=Name
+let maxLimit = 100;        // price slider upper limit (comes from the API facets)
+let staticEmpty = null;    // message when the page can never have products (deals / unknown category)
+let requestId = 0;         // ignores answers of older requests when the user clicks fast
 
-// products that match the page url (category / search / deals)
-function basePool() {
-  let list = getProducts();
-  if (category) list = list.filter(function (p) { return p.cat === category; });
-  if (query) list = list.filter(function (p) { return (p.name + " " + p.brand + " " + p.cat).toLowerCase().includes(query); });
-  if (dealsOnly) list = list.filter(function (p) { return p.old > 0; });
-  return list;
-}
-const pool = basePool();
+const grid = document.getElementById("productGrid");
+const range = document.getElementById("priceRange");
+const noResults = document.getElementById("noResults");
+const noResultsText = noResults.querySelector("p");
+const defaultNoResultsText = noResultsText.textContent;
 
 // titles
-const title = dealsOnly ? "Deals" : (query ? 'Results for "' + params.get("q") + '"' : (category || "All products"));
+const title = dealsOnly ? "Deals" : (searchText ? 'Results for "' + searchText + '"' : (categoryName || "All products"));
 document.getElementById("pageTitle").textContent = title;
 document.title = title + " - TechXpress";
 
-// category pills
-document.getElementById("categoryPills").innerHTML =
-  '<a href="/Products/Catalog" class="btn btn-sm ' + (!category && !query && !dealsOnly ? "btn-primary" : "btn-outline-primary") + ' me-1 mb-1">All</a>' +
-  CATEGORIES.map(function (c) {
-    return '<a href="/Products/Catalog?cat=' + c.name + '" class="btn btn-sm ' + (category === c.name ? "btn-primary" : "btn-outline-primary") + ' me-1 mb-1">' + c.name + '</a>';
-  }).join("");
-
-// brand checkboxes with counts
-const brandCounts = {};
-pool.forEach(function (p) { brandCounts[p.brand] = (brandCounts[p.brand] || 0) + 1; });
-document.getElementById("brandFilters").innerHTML = Object.keys(brandCounts).sort().map(function (b, i) {
-  return '<div class="form-check"><input class="form-check-input brand-check" type="checkbox" value="' + esc(b) + '" id="brand' + i + '"><label class="form-check-label" for="brand' + i + '">' + esc(b) + ' (' + brandCounts[b] + ')</label></div>';
-}).join("");
-
-// price slider limit
-const maxLimit = Math.ceil(Math.max(100, ...pool.map(function (p) { return p.price; })) / 100) * 100;
-const range = document.getElementById("priceRange");
-range.max = maxLimit;
-range.value = maxLimit;
-document.getElementById("priceLabel").textContent = maxLimit;
-
-function getFiltered() {
-  let list = pool.slice();
-  const brands = Array.from(document.querySelectorAll(".brand-check:checked")).map(function (c) { return c.value; });
-  if (brands.length) list = list.filter(function (p) { return brands.includes(p.brand); });
-  list = list.filter(function (p) { return p.price <= Number(range.value); });
-  if (document.getElementById("inStockOnly").checked) list = list.filter(function (p) { return p.stock > 0; });
-
-  const sort = document.getElementById("sortSelect").value;
-  if (sort === "low") list.sort(function (a, b) { return a.price - b.price; });
-  if (sort === "high") list.sort(function (a, b) { return b.price - a.price; });
-  if (sort === "name") list.sort(function (a, b) { return a.name.localeCompare(b.name); });
-  if (sort === "newest") list.sort(function (a, b) { return b.id - a.id; });
-  return list;
+/* ---------- helpers ---------- */
+function checkedBrands() {
+  return Array.from(document.querySelectorAll(".brand-check:checked")).map(function (c) { return c.value; });
 }
 
-function render() {
-  const list = getFiltered();
-  document.getElementById("productCount").textContent = list.length + " products";
-  document.getElementById("noResults").classList.toggle("d-none", list.length > 0);
+function currentParams() {
+  const p = {
+    search: searchText,
+    categoryId: categoryId,
+    brands: checkedBrands(),
+    inStockOnly: document.getElementById("inStockOnly").checked,
+    sort: document.getElementById("sortSelect").value,
+    page: currentPage,
+    pageSize: pageSize
+  };
+  if (Number(range.value) < maxLimit) p.maxPrice = Number(range.value);
+  return p;
+}
 
-  const pages = Math.max(1, Math.ceil(list.length / pageSize));
-  if (currentPage > pages) currentPage = 1;
-  const start = (currentPage - 1) * pageSize;
-  renderProducts(list.slice(start, start + pageSize), "productGrid", colClass);
+function setBusy(busy) {
+  grid.setAttribute("aria-busy", String(busy));
+  grid.style.opacity = busy ? "0.5" : "";
+}
 
-  // active filter chips (click to remove)
+function renderPills(categories) {
+  document.getElementById("categoryPills").innerHTML =
+    '<a href="/Products/Catalog" class="btn btn-sm ' + (!categoryName && !searchText && !dealsOnly ? "btn-primary" : "btn-outline-primary") + ' me-1 mb-1">All</a>' +
+    categories.map(function (c) {
+      const active = categoryName.toLowerCase() === c.name.toLowerCase();
+      return '<a href="/Products/Catalog?cat=' + encodeURIComponent(c.name) + '" class="btn btn-sm ' + (active ? "btn-primary" : "btn-outline-primary") + ' me-1 mb-1">' + esc(c.name) + '</a>';
+    }).join("");
+}
+
+function renderFacets(facets) {
+  document.getElementById("brandFilters").innerHTML = facets.brands.map(function (b, i) {
+    return '<div class="form-check"><input class="form-check-input brand-check" type="checkbox" value="' + esc(b.brand) + '" id="brand' + i + '"><label class="form-check-label" for="brand' + i + '">' + esc(b.brand) + ' (' + b.count + ')</label></div>';
+  }).join("");
+
+  maxLimit = Math.ceil(Math.max(100, facets.maxPrice) / 100) * 100;
+  range.max = maxLimit;
+  range.value = maxLimit;
+  document.getElementById("priceLabel").textContent = maxLimit;
+}
+
+function showEmpty(message) {
+  setBusy(false);
+  grid.innerHTML = "";
+  noResultsText.textContent = message;
+  noResults.classList.remove("d-none");
+  document.getElementById("productCount").textContent = "0 products";
+  document.getElementById("filterChips").innerHTML = "";
+  document.getElementById("pagination").innerHTML = "";
+}
+
+function showError() {
+  setBusy(false);
+  noResults.classList.add("d-none");
+  document.getElementById("productCount").textContent = "";
+  document.getElementById("pagination").innerHTML = "";
+  grid.innerHTML =
+    '<div class="col-12"><div class="alert alert-danger" role="alert">Could not load products. ' +
+    '<button class="btn btn-link p-0 align-baseline" type="button" id="retryBtn">Try again</button></div></div>';
+}
+
+function renderChips() {
   let chips = "";
-  document.querySelectorAll(".brand-check:checked").forEach(function (c) {
-    chips += '<button class="filter-chip chip" type="button" data-brand="' + esc(c.value) + '">' + esc(c.value) + ' ✕</button>';
+  checkedBrands().forEach(function (b) {
+    chips += '<button class="filter-chip chip" type="button" data-brand="' + esc(b) + '">' + esc(b) + ' ✕</button>';
   });
   if (Number(range.value) < maxLimit) chips += '<button class="filter-chip chip" type="button" data-price="1">Up to $' + range.value + ' ✕</button>';
   if (document.getElementById("inStockOnly").checked) chips += '<button class="filter-chip chip" type="button" data-stock="1">In stock ✕</button>';
   document.getElementById("filterChips").innerHTML = chips;
+}
 
-  // pagination
+function renderPagination(pages) {
   let buttons = "";
   function addPage(page) {
     buttons += '<li class="page-item ' + (page === currentPage ? "active" : "") + '">' +
@@ -97,23 +117,14 @@ function render() {
     if (pages <= 5) {
       for (let i = 1; i <= pages; i++) addPage(i);
     } else if (currentPage <= 3) {
-      addPage(1);
-      addPage(2);
-      addPage(3);
-      addEllipsis();
-      addPage(pages);
+      addPage(1); addPage(2); addPage(3); addEllipsis(); addPage(pages);
     } else if (currentPage >= pages - 2) {
-      addPage(1);
-      addEllipsis();
+      addPage(1); addEllipsis();
       for (let i = pages - 2; i <= pages; i++) addPage(i);
     } else {
-      addPage(1);
-      addEllipsis();
-      addPage(currentPage - 1);
-      addPage(currentPage);
-      addPage(currentPage + 1);
-      addEllipsis();
-      addPage(pages);
+      addPage(1); addEllipsis();
+      addPage(currentPage - 1); addPage(currentPage); addPage(currentPage + 1);
+      addEllipsis(); addPage(pages);
     }
 
     buttons += '<li class="page-item' + (currentPage === pages ? " disabled" : "") + '">' +
@@ -121,6 +132,40 @@ function render() {
       (currentPage === pages ? " disabled" : "") + '>&raquo;</button></li>';
   }
   document.getElementById("pagination").innerHTML = buttons;
+}
+
+/* ---------- load products from the API ---------- */
+async function render() {
+  if (staticEmpty) { showEmpty(staticEmpty); return; }
+
+  const myRequest = ++requestId;
+  setBusy(true);
+
+  let data;
+  try {
+    data = await Api.getProducts(currentParams());
+  } catch (e) {
+    if (myRequest === requestId) showError();
+    return;
+  }
+  if (myRequest !== requestId) return;   // a newer request is already running
+
+  const pages = Math.max(1, data.totalPages);
+  if (currentPage > pages) {             // e.g. filters shrank the result set
+    currentPage = pages;
+    return render();
+  }
+
+  const list = data.items.map(toUiProduct);
+  cacheProducts(list);                   // temporary bridge for cart / wishlist / compare
+
+  setBusy(false);
+  noResultsText.textContent = defaultNoResultsText;
+  noResults.classList.toggle("d-none", data.totalCount > 0);
+  document.getElementById("productCount").textContent = data.totalCount + " products";
+  renderProducts(list, "productGrid", colClass);
+  renderChips();
+  renderPagination(pages);
 }
 
 function clearFilters() {
@@ -132,6 +177,7 @@ function clearFilters() {
   render();
 }
 
+/* ---------- events ---------- */
 document.getElementById("pagination").addEventListener("click", function (e) {
   const button = e.target.closest("[data-page]");
   if (!button || button.disabled) return;
@@ -145,24 +191,27 @@ document.getElementById("filterChips").addEventListener("click", function (e) {
   if (chip.dataset.brand) document.querySelectorAll(".brand-check").forEach(function (c) { if (c.value === chip.dataset.brand) c.checked = false; });
   if (chip.dataset.price) { range.value = maxLimit; document.getElementById("priceLabel").textContent = maxLimit; }
   if (chip.dataset.stock) document.getElementById("inStockOnly").checked = false;
+  currentPage = 1;
   render();
 });
-range.addEventListener("input", function () { document.getElementById("priceLabel").textContent = range.value; });
-["change"].forEach(function (ev) {
-  document.getElementById("brandFilters").addEventListener(ev, function () { currentPage = 1; render(); });
-  document.getElementById("inStockOnly").addEventListener(ev, function () { currentPage = 1; render(); });
-  range.addEventListener(ev, function () { currentPage = 1; render(); });
+grid.addEventListener("click", function (e) {
+  if (e.target.closest("#retryBtn")) render();
 });
+range.addEventListener("input", function () { document.getElementById("priceLabel").textContent = range.value; });
+document.getElementById("brandFilters").addEventListener("change", function () { currentPage = 1; render(); });
+document.getElementById("inStockOnly").addEventListener("change", function () { currentPage = 1; render(); });
+range.addEventListener("change", function () { currentPage = 1; render(); });
 document.getElementById("applyBtn").addEventListener("click", function () { currentPage = 1; render(); });
-document.getElementById("sortSelect").addEventListener("change", render);
+document.getElementById("sortSelect").addEventListener("change", function () { currentPage = 1; render(); });
+
 function setView(mode) {
-  const grid = mode === "grid";
-  colClass = grid ? "col-12 col-md-6 col-xl-4" : "col-12";
-  document.getElementById("productGrid").classList.toggle("list-view", !grid);
-  document.getElementById("gridBtn").classList.toggle("active", grid);
-  document.getElementById("listBtn").classList.toggle("active", !grid);
-  document.getElementById("gridBtn").setAttribute("aria-pressed", String(grid));
-  document.getElementById("listBtn").setAttribute("aria-pressed", String(!grid));
+  const isGrid = mode === "grid";
+  colClass = isGrid ? "col-12 col-md-6 col-xl-4" : "col-12";
+  grid.classList.toggle("list-view", !isGrid);
+  document.getElementById("gridBtn").classList.toggle("active", isGrid);
+  document.getElementById("listBtn").classList.toggle("active", !isGrid);
+  document.getElementById("gridBtn").setAttribute("aria-pressed", String(isGrid));
+  document.getElementById("listBtn").setAttribute("aria-pressed", String(!isGrid));
   render();
 }
 document.getElementById("gridBtn").addEventListener("click", function () { setView("grid"); });
@@ -170,4 +219,24 @@ document.getElementById("listBtn").addEventListener("click", function () { setVi
 document.getElementById("clearBtn").addEventListener("click", clearFilters);
 document.getElementById("clearBtn2").addEventListener("click", clearFilters);
 
-render();
+/* ---------- start ---------- */
+(async function init() {
+  setBusy(true);
+  try {
+    const categories = await Api.getCategories();
+    renderPills(categories);
+
+    if (categoryName) {
+      const match = categories.find(function (c) { return c.name.toLowerCase() === categoryName.toLowerCase(); });
+      if (!match) { staticEmpty = "This category does not exist."; }
+      else categoryId = match.id;
+    }
+    // The database has no "old price" yet, so there is nothing to list under Deals.
+    if (dealsOnly) staticEmpty = "No deals available right now.";
+
+    if (!staticEmpty) renderFacets(await Api.getFacets({ categoryId: categoryId, search: searchText }));
+    await render();
+  } catch (e) {
+    showError();
+  }
+})();

@@ -1,0 +1,16 @@
+using Microsoft.Extensions.DependencyInjection;
+using TechXpressBLL.Interfaces;
+using TechXpressBLL.Services;
+
+namespace TechXpressBLL.Extensions
+{
+    public static class BusinessLogicServiceCollectionExtensions
+    {
+        public static IServiceCollection AddTechXpressBusinessLogic(this IServiceCollection services)
+        {
+            services.AddScoped<IProductService, ProductService>();
+            services.AddScoped<ICategoryService, CategoryService>();
+            return services;
+        }
+    }
+}

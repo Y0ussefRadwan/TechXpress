@@ -358,17 +358,26 @@ function setupSearch() {
     if (activeIndex >= 0) input.setAttribute("aria-activedescendant", "sug-" + activeIndex);
   }
 
+  let suggestTimer = null;
+  let suggestRequest = 0;
   input.addEventListener("input", function () {
-    const text = input.value.trim().toLowerCase();
+    const text = input.value.trim();
     activeIndex = -1;
+    clearTimeout(suggestTimer);
+    suggestRequest++;                       // invalidates any request still in flight
     if (text === "") { hide(); return; }
-    items = getProducts().filter(function (p) {
-      return (p.name + " " + p.brand + " " + p.cat).toLowerCase().includes(text);
-    }).slice(0, 5);
-    list.innerHTML = items.map(function (p, i) {
-      return '<li role="option" data-id="' + p.id + '" id="sug-' + i + '"><span>' + esc(p.name) + '</span><small class="text-muted">' + esc(p.cat) + "</small></li>";
-    }).join("");
-    list.style.display = items.length ? "block" : "none"; input.setAttribute("aria-expanded", String(!!items.length)); input.removeAttribute("aria-activedescendant");
+    suggestTimer = setTimeout(async function () {
+      const mine = ++suggestRequest;
+      let data;
+      try { data = await Api.getProducts({ search: text, pageSize: 5 }); }
+      catch (e) { if (mine === suggestRequest) hide(); return; }
+      if (mine !== suggestRequest || input.value.trim() !== text) return;   // user kept typing
+      items = data.items.map(toUiProduct);
+      list.innerHTML = items.map(function (p, i) {
+        return '<li role="option" data-id="' + p.id + '" id="sug-' + i + '"><span>' + esc(p.name) + '</span><small class="text-muted">' + esc(p.cat) + "</small></li>";
+      }).join("");
+      list.style.display = items.length ? "block" : "none"; input.setAttribute("aria-expanded", String(!!items.length)); input.removeAttribute("aria-activedescendant");
+    }, 250);
   });
   list.addEventListener("mousedown", function (e) {
     const li = e.target.closest("li");
