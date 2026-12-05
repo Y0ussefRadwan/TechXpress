@@ -22,8 +22,11 @@ namespace TechXpressPL
                 ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
             builder.Services
+     
                 .AddTechXpressDataAccess(connectionString)
-                .AddTechXpressBusinessLogic();
+                .AddTechXpressBusinessLogic()
+                .AddCartOrdersDataAccess()
+                .AddCartOrdersBusinessLogic();
 
             var app = builder.Build();
 
