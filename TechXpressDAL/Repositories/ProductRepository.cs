@@ -44,6 +44,7 @@ namespace TechXpressDAL.Repositories
                     var min = f.MinPrice.Value;
                     q = q.Where(p => p.Price >= min);
                 }
+
                 if (f.MaxPrice.HasValue)
                 {
                     var max = f.MaxPrice.Value;
@@ -92,6 +93,7 @@ namespace TechXpressDAL.Repositories
             var max = await ApplyFilter(filter, applyBrands: false, applyPrice: false)
                 .Select(p => (decimal?)p.Price)
                 .MaxAsync();
+
             return max ?? 0m;
         }
 
@@ -99,14 +101,17 @@ namespace TechXpressDAL.Repositories
         {
             IQueryable<Product> q = track ? _db.Products : _db.Products.AsNoTracking();
             q = q.Include(p => p.Category);
+
             if (!includeInactive)
                 q = q.Where(p => p.IsActive);
+
             return q.FirstOrDefaultAsync(p => p.Id == id);
         }
 
         public Task<List<Product>> GetByIdsAsync(IReadOnlyCollection<int> ids)
         {
             var list = ids.ToList();
+
             return _db.Products
                 .AsNoTracking()
                 .Include(p => p.Category)
@@ -116,10 +121,11 @@ namespace TechXpressDAL.Repositories
 
         public async Task<StockUpdateResult> TryDecreaseStockAsync(IReadOnlyCollection<StockChange> changes)
         {
-            // If the caller (e.g. the order service) already opened a transaction, join it and let the
-            // caller roll back on failure. Otherwise own a transaction so a partial decrease is never kept.
+            // If the caller (e.g. the order service) already opened a transaction, join it.
+            // Otherwise own a transaction so a partial decrease is never kept.
             var ownsTransaction = _db.Database.CurrentTransaction is null;
             var tx = ownsTransaction ? await _db.Database.BeginTransactionAsync() : null;
+
             try
             {
                 foreach (var change in changes)
@@ -156,6 +162,7 @@ namespace TechXpressDAL.Repositories
         {
             var ownsTransaction = _db.Database.CurrentTransaction is null;
             var tx = ownsTransaction ? await _db.Database.BeginTransactionAsync() : null;
+
             try
             {
                 foreach (var change in changes)
@@ -192,5 +199,24 @@ namespace TechXpressDAL.Repositories
         public async Task AddAsync(Product product) => await _db.Products.AddAsync(product);
 
         public Task SaveChangesAsync() => _db.SaveChangesAsync();
+
+        // Admin Dashboard: total active products count.
+        public Task<int> GetTotalProductsCountAsync()
+        {
+            return _db.Products
+                .AsNoTracking()
+                .CountAsync(p => p.IsActive);
+        }
+
+        // Admin Dashboard: products with stock below the specified threshold.
+        public Task<List<Product>> GetLowStockProductsAsync(int threshold)
+        {
+            return _db.Products
+                .AsNoTracking()
+                .Where(p => p.StockQuantity < threshold && p.IsActive)
+                .OrderBy(p => p.StockQuantity)
+                .ThenBy(p => p.Name)
+                .ToListAsync();
+        }
     }
 }

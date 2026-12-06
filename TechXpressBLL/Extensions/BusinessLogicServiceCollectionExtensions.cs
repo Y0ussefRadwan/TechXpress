@@ -12,6 +12,7 @@ namespace TechXpressBLL.Extensions
         {
             services.AddScoped<IProductService, ProductService>();
             services.AddScoped<ICategoryService, CategoryService>();
+            services.AddScoped<IAdminService, AdminService>();
 
             // Auth (Youssef)
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
