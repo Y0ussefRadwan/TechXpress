@@ -1,41 +1,28 @@
-initPage();
-let resetFor = "";
 
-document.getElementById("emailForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-  const input = document.getElementById("resetEmail");
-  const feedback = document.getElementById("resetEmailFeedback");
-  const email = input.value.trim();
+document.addEventListener("DOMContentLoaded", function () {
 
-  if (!isEmail(email)) {
-    feedback.textContent = "Enter a valid email address";
-    setInvalid(input, true);
-    return;
-  }
+    // Toggle password visibility
+    document.querySelectorAll("[data-toggle-password]").forEach(function (button) {
 
-  const user = getUsers().find(function (u) {
-    return u.email.toLowerCase() === email.toLowerCase();
-  });
-  if (!user) {
-    feedback.textContent = "No account found with this email";
-    setInvalid(input, true);
-    return;
-  }
+        button.addEventListener("click", function () {
 
-  setInvalid(input, false);
-  resetFor = user.email;
-  document.getElementById("resetForLabel").textContent = user.email;
-  this.classList.add("d-none");
-  document.getElementById("newPassForm").classList.remove("d-none");
-});
+            const inputId = this.getAttribute("data-toggle-password");
+            const input = document.getElementById(inputId);
 
-document.getElementById("newPassForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-  const p1 = document.getElementById("newPass");
-  const p2 = document.getElementById("newPassConfirm");
-  const bad = [setInvalid(p1, p1.value.length < 6), setInvalid(p2, p2.value !== p1.value)];
-  if (bad.includes(true)) return;
-  updateUser(resetFor, { password: p1.value });
-  showToast("Password updated. Please sign in.");
-  setTimeout(function () { location.href = "/Account/Login"; }, 1200);
+            if (!input) return;
+
+            if (input.type === "password") {
+                input.type = "text";
+                this.textContent = "Hide";
+                this.setAttribute("aria-label", "Hide password");
+            } else {
+                input.type = "password";
+                this.textContent = "Show";
+                this.setAttribute("aria-label", "Show password");
+            }
+
+        });
+
+    });
+
 });

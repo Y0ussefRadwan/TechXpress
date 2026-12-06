@@ -20,7 +20,11 @@ function applyTheme() {
 function toggleTheme() { DB.write("tx_dark", !DB.read("tx_dark", false)); applyTheme(); }
 
 // Logs out the current user and redirects to the login page.
-function doLogout() { logout(); location.href = "/Account/Login"; }
+function doLogout() {
+  const f = document.getElementById("logoutForm");
+  if (f) { f.submit(); return; }          // server logout: clears the auth cookie, then redirects to /Account/Login
+  logout(); location.href = "/Account/Login";
+}
 
 /* ---------- guards ---------- */
 

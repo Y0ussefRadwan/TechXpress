@@ -115,6 +115,7 @@ function deleteProduct(id) {
 /* ---------- users / auth ---------- */
 function getUsers() { return DB.read("tx_users", []); }
 function currentUser() {
+  if (typeof window.TX_AUTH !== "undefined") return window.TX_AUTH;   // real cookie-auth user from _Layout (null = guest)
   const s = DB.read("tx_session", null);
   if (!s) return null;
   return getUsers().find(function (u) { return u.email === s.email; }) || null;

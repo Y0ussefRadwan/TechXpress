@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using TechXpressDAL.Entities;
 using TechXpressBLL.Interfaces;
 using TechXpressBLL.Services;
 
@@ -10,6 +12,11 @@ namespace TechXpressBLL.Extensions
         {
             services.AddScoped<IProductService, ProductService>();
             services.AddScoped<ICategoryService, CategoryService>();
+
+            // Auth (Youssef)
+            services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IUserService, UserService>();
             return services;
         }
     }

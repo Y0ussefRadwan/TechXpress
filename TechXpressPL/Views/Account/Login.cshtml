@@ -1,3 +1,6 @@
+
+@model TechXpressPL.ViewModels.LoginViewModel
+
 @{
     ViewData["Title"] = "Sign In - TechXpress";
     ViewData["Description"] = "Sign in to TechXpress to track orders, save a wishlist and check out faster.";
@@ -16,17 +19,15 @@
 
                 <span class="login-kicker">WELCOME TO TECHXPRESS</span>
 
-                
-                    <h1 class="fw-bold">
-                        Welcome<br>
-                        to TechXpress.
-                    </h1>
+                <h1 class="fw-bold">
+                    Welcome<br>
+                    to TechXpress.
+                </h1>
 
-                    <p>
-                        Sign in to discover the latest tech, manage your orders,
-                        and keep your favorite products close.
-                    </p>
-
+                <p>
+                    Sign in to discover the latest tech, manage your orders,
+                    and keep your favorite products close.
+                </p>
 
                 <div class="login-benefits">
 
@@ -61,9 +62,13 @@
 
             <form
                 id="loginForm"
+                asp-controller="Account"
+                asp-action="Login"
+                method="post"
                 class="tx-card login-form-card"
-                novalidate
             >
+
+                @Html.AntiForgeryToken()
 
                 <!-- Form heading -->
                 <div class="login-form-heading">
@@ -77,23 +82,27 @@
                     Invalid email or password
                 </div>
 
-                <!-- Email input -->
+                <!-- Server-side validation errors -->
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- Email or Username input -->
                 <label class="form-label" for="loginEmail">
-                    Email Address
+                    Email Address or Username
                 </label>
 
                 <input
+                    asp-for="EmailOrUserName"
                     id="loginEmail"
-                    type="email"
+                    type="text"
                     class="form-control"
-                    placeholder="youssef@@email.com"
-                    autocomplete="email"
+                    placeholder="Email or Username"
+                    autocomplete="username"
                 >
 
-                <!-- Email validation feedback -->
-                <div class="invalid-feedback">
-                    Enter a valid email address
-                </div>
+                <span asp-validation-for="EmailOrUserName"
+                      class="text-danger"></span>
 
                 <!-- Password input -->
                 <label class="form-label mt-3" for="loginPassword">
@@ -103,6 +112,7 @@
                 <div class="password-wrap">
 
                     <input
+                        asp-for="Password"
                         id="loginPassword"
                         type="password"
                         class="form-control"
@@ -120,27 +130,48 @@
                         Show
                     </button>
 
-                    <!-- Password validation feedback -->
-                    <div class="invalid-feedback">
-                        Password is required
-                    </div>
+                </div>
+
+                <span asp-validation-for="Password"
+                      class="text-danger"></span>
+
+                <!-- Remember Me -->
+                <div class="form-check mt-3">
+
+                    <input
+                        asp-for="RememberMe"
+                        class="form-check-input"
+                        id="rememberMe"
+                    >
+
+                    <label class="form-check-label" for="rememberMe">
+                        Remember me
+                    </label>
 
                 </div>
 
                 <!-- Forgot password link -->
                 <div class="text-end my-3">
-                    <a asp-controller="Account" asp-action="ForgotPassword">Forgot password?</a>
+                    <a asp-controller="Account"
+                       asp-action="ForgotPassword">
+                        Forgot password?
+                    </a>
                 </div>
 
                 <!-- Submit login form -->
-                <button class="btn btn-primary w-100 login-submit" type="submit">
+                <button
+                    class="btn btn-primary w-100 login-submit"
+                    type="submit">
                     Sign In
                 </button>
 
                 <!-- Registration link -->
                 <p class="text-center mt-4 mb-0 text-muted">
                     New here?
-                    <a asp-controller="Account" asp-action="Register">Create account</a>
+                    <a asp-controller="Account"
+                       asp-action="Register">
+                        Create account
+                    </a>
                 </p>
 
             </form>
@@ -152,5 +183,6 @@
 </main>
 
 @section Scripts {
+    <partial name="_ValidationScriptsPartial" />
     <script src="~/js/login.js"></script>
 }

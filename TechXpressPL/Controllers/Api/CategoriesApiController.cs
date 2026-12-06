@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TechXpressBLL.DTOs.Categories;
 using TechXpressBLL.Interfaces;
@@ -22,9 +23,9 @@ namespace TechXpressPL.Controllers.Api
         }
 
         // ---- Admin endpoints ----
-        // TODO (after Youssef's auth lands): add [Authorize(Roles = "Admin")] to the three actions below.
-        // Until then they are NOT protected.
+        // Admin only (Youssef's cookie auth + Admin role).
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CategorySaveDto dto)
         {
@@ -34,6 +35,7 @@ namespace TechXpressPL.Controllers.Api
                 : ToError(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] CategorySaveDto dto)
         {
@@ -41,6 +43,7 @@ namespace TechXpressPL.Controllers.Api
             return result.Success ? Ok(result.Data) : ToError(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {

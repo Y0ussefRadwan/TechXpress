@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using TechXpressBLL.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using TechXpressDAL.Data;
@@ -22,11 +23,41 @@ namespace TechXpressPL
                 ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
             builder.Services
-     
                 .AddTechXpressDataAccess(connectionString)
                 .AddTechXpressBusinessLogic()
                 .AddCartOrdersDataAccess()
                 .AddCartOrdersBusinessLogic();
+
+            // Cookie Authentication (Youssef). Roles come from the Users/Roles/UserRoles tables.
+            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                .AddCookie(options =>
+                {
+                    options.LoginPath = "/Account/Login";
+                    options.LogoutPath = "/Account/Logout";
+                    options.AccessDeniedPath = "/Account/Login";
+
+                    options.Cookie.Name = "TechXpress.Auth";
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+
+                    options.ExpireTimeSpan = TimeSpan.FromDays(7);
+                    options.SlidingExpiration = true;
+
+                    // /api/* must answer 401/403 as JSON clients expect, not redirect to the login page (HTML).
+                    options.Events.OnRedirectToLogin = ctx =>
+                    {
+                        if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        else ctx.Response.Redirect(ctx.RedirectUri);
+                        return Task.CompletedTask;
+                    };
+                    options.Events.OnRedirectToAccessDenied = ctx =>
+                    {
+                        if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        else ctx.Response.Redirect(ctx.RedirectUri);
+                        return Task.CompletedTask;
+                    };
+                });
 
             var app = builder.Build();
 
@@ -48,6 +79,7 @@ namespace TechXpressPL
             app.UseHttpsRedirection();
             app.UseRouting();
 
+            app.UseAuthentication();   // must come before UseAuthorization
             app.UseAuthorization();
 
             app.MapStaticAssets();

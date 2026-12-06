@@ -1,34 +1,40 @@
-// Registration functions
+
+// Initialize page
 initPage();
 
+// Render Navbar
 if (document.getElementById("navbar")) {
-  if (isAuthPage()) {
-    renderSimpleNavbar("navbar");
-  } else {
-    renderNavbar("navbar");
-  }
+    if (isAuthPage()) {
+        renderSimpleNavbar("navbar");
+    } else {
+        renderNavbar("navbar");
+    }
 }
 
-document.getElementById("registerForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-  const name = document.getElementById("regName");
-  const email = document.getElementById("regEmail");
-  const pass = document.getElementById("regPassword");
-  const confirmPass = document.getElementById("regConfirm");
-  const error = document.getElementById("registerError");
-  error.classList.add("d-none");
+// Registration Form
+const registerForm = document.getElementById("registerForm");
 
-  const bad = [
-    setInvalid(name, name.value.trim() === ""),
-    setInvalid(email, !isEmail(email.value.trim())),
-    setInvalid(pass, pass.value.length < 6),
-    setInvalid(confirmPass, confirmPass.value !== pass.value)
-  ];
-  if (bad.includes(true)) return;
+if (registerForm) {
+    registerForm.addEventListener("submit", function (e) {
 
-  const result = register(name.value.trim(), email.value.trim(), pass.value);
-  if (result.error) { error.textContent = result.error; error.classList.remove("d-none"); return; }
-  location.href = safeNext("/Home/Index");
-});
+        const name = document.getElementById("regName");
+        const email = document.getElementById("regEmail");
+        const pass = document.getElementById("regPassword");
+        const confirmPass = document.getElementById("regConfirm");
 
+        const bad = [
+            setInvalid(name, name.value.trim() === ""),
+            setInvalid(email, !isEmail(email.value.trim())),
+            setInvalid(pass, pass.value.length < 6),
+            setInvalid(confirmPass, confirmPass.value !== pass.value)
+        ];
 
+        // Stop submission only if validation fails
+        if (bad.includes(true)) {
+            e.preventDefault();
+            return;
+        }
+
+        // Allow the form to submit normally to AccountController
+    });
+}

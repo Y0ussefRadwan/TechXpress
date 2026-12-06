@@ -1,26 +1,51 @@
+
+// Initialize page
 initPage();
 
+// Render Navbar
 if (document.getElementById("navbar")) {
-  if (isAuthPage()) {
-    renderSimpleNavbar("navbar");
-  } else {
-    renderNavbar("navbar");
-  }
+    if (isAuthPage()) {
+        renderSimpleNavbar("navbar");
+    } else {
+        renderNavbar("navbar");
+    }
 }
 
+// Login Form
+const loginForm = document.getElementById("loginForm");
 
-document.getElementById("loginForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-  const email = document.getElementById("loginEmail");
-  const password = document.getElementById("loginPassword");
-  const error = document.getElementById("loginError");
-  error.classList.add("d-none");
+if (loginForm) {
 
-  const bad1 = setInvalid(email, !isEmail(email.value.trim()));
-  const bad2 = setInvalid(password, password.value === "");
-  if (bad1 || bad2) return;
+    loginForm.addEventListener("submit", function (e) {
 
-  const user = login(email.value.trim(), password.value);
-  if (!user) { error.classList.remove("d-none"); return; }
-  location.href = safeNext(user.role === "admin" ? "/Admin/Index" : "/Account/Index");
-});
+        const identifier = document.getElementById("loginEmail");
+        const password = document.getElementById("loginPassword");
+        const error = document.getElementById("loginError");
+
+        // Hide previous error
+        if (error) {
+            error.classList.add("d-none");
+        }
+
+        // Validate Email or Username
+        const bad1 = setInvalid(
+            identifier,
+            identifier.value.trim() === ""
+        );
+
+        // Validate Password
+        const bad2 = setInvalid(
+            password,
+            password.value.trim() === ""
+        );
+
+        // Stop submission if validation fails
+        if (bad1 || bad2) {
+            e.preventDefault();
+            return;
+        }
+
+        // Allow normal POST submission to AccountController
+        // ASP.NET Core will handle authentication.
+    });
+}
