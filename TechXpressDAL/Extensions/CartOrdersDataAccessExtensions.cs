@@ -9,6 +9,7 @@ namespace TechXpressDAL.Extensions
         public static IServiceCollection AddCartOrdersDataAccess(this IServiceCollection services)
         {
             services.AddScoped<ICartRepository, CartRepository>();
+            services.AddScoped<IOrderRepository, OrderRepository>();
             return services;
         }
     }

@@ -9,6 +9,7 @@ namespace TechXpressBLL.Extensions
         public static IServiceCollection AddCartOrdersBusinessLogic(this IServiceCollection services)
         {
             services.AddScoped<ICartService, CartService>();
+            services.AddScoped<IOrderService, OrderService>();
             return services;
         }
     }
