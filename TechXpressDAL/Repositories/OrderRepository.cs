@@ -29,5 +29,12 @@ namespace TechXpressDAL.Repositories
 
         public Task<Order?> GetByIdAsync(int orderId) =>
             WithDetails().FirstOrDefaultAsync(o => o.Id == orderId);
+
+        // Tracked (no AsNoTracking) because the caller changes the order and saves it.
+        public Task<Order?> GetByIdForUpdateAsync(int orderId) =>
+            _db.Set<Order>()
+               .Include(o => o.OrderDetails)
+               .Include(o => o.Payments)
+               .FirstOrDefaultAsync(o => o.Id == orderId);
     }
 }

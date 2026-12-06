@@ -47,5 +47,14 @@ namespace TechXpressPL.Controllers.Api
             var result = await _orders.GetMyOrderAsync(uid, id);
             return result.Success ? Ok(result.Data) : ToError(result);
         }
+
+        // POST /api/orders/5/cancel
+        [HttpPost("{id:int}/cancel")]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            if (CurrentUserId() is not int uid) return Unauthorized();
+            var result = await _orders.CancelAsync(uid, id);
+            return result.Success ? NoContent() : ToError(result);
+        }
     }
 }

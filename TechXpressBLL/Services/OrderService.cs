@@ -129,7 +129,28 @@ namespace TechXpressBLL.Services
                 return ServiceResult<OrderDto>.Fail(ServiceError.NotFound, "Order not found.");
             return ServiceResult<OrderDto>.Ok(ToDto(order));
         }
+        public async Task<ServiceResult> CancelAsync(int userId, int orderId)
+        {
+            var order = await _orders.GetByIdForUpdateAsync(orderId);
+            if (order is null || order.UserId != userId)
+                return ServiceResult.Fail(ServiceError.NotFound, "Order not found.");
+            if (order.Status != OrderStatus.Processing)
+                return ServiceResult.Fail(ServiceError.Conflict, "Only orders that are still processing can be cancelled.");
 
+            await using var tx = await _orders.BeginTransactionAsync();
+
+            var restored = await _products.IncreaseStockAsync(
+                order.OrderDetails.Select(d => new StockChangeDto { ProductId = d.ProductId, Quantity = d.Quantity }));
+            if (!restored.Success) return restored;
+
+            order.Status = OrderStatus.Cancelled;
+            foreach (var payment in order.Payments)
+                payment.PaymentStatus = payment.PaymentStatus == "Paid" ? "Refunded" : "Cancelled";
+
+            await _orders.SaveChangesAsync();
+            await tx.CommitAsync();
+            return ServiceResult.Ok();
+        }
         private static ServiceResult<CheckoutResultDto> Fail(ServiceError error, string message) =>
             ServiceResult<CheckoutResultDto>.Fail(error, message);
 

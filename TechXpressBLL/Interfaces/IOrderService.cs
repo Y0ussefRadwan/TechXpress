@@ -8,5 +8,6 @@ namespace TechXpressBLL.Interfaces
         Task<ServiceResult<CheckoutResultDto>> CheckoutAsync(int userId, CheckoutRequestDto request);
         Task<List<OrderDto>> GetMyOrdersAsync(int userId);
         Task<ServiceResult<OrderDto>> GetMyOrderAsync(int userId, int orderId);
+        Task<ServiceResult> CancelAsync(int userId, int orderId);
     }
 }

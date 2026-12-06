@@ -10,5 +10,6 @@ namespace TechXpressDAL.Repositories.Interfaces
         Task SaveChangesAsync();
         Task<List<Order>> GetByUserAsync(int userId);
         Task<Order?> GetByIdAsync(int orderId);
+        Task<Order?> GetByIdForUpdateAsync(int orderId);
     }
 }

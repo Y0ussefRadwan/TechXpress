@@ -76,3 +76,4 @@ document.getElementById("removeCoupon").addEventListener("click", function (e) {
 });
 
 renderCart();
+TX_CART_READY.then(renderCart);   // repaint once the cart from the database has arrived

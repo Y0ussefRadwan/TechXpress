@@ -88,25 +88,44 @@ function startCheckout() {
     document.getElementById("cashBox").classList.remove("d-none");
   });
 
-  function placeOrder() {
-    const address = {
-      name: document.getElementById("fullName").value.trim(),
-      phone: document.getElementById("phone").value.trim(),
-      street: document.getElementById("street").value.trim(),
-      city: document.getElementById("city").value.trim()
-    };
-    if (step !== 3) return;
-    const order = createOrder({ address: address, delivery: delivery, payment: payment });
-    if (!order) { showToast("Some items are no longer available", "danger"); setTimeout(function () { location.href = "/Cart/Index"; }, 1200); return; }
+    let placing = false;
 
-    // save the address if the customer has none yet
-    if (!(user.addresses || []).length) {
-      updateUser(user.email, { phone: address.phone, addresses: [{ id: 1, label: "Home", street: address.street, city: address.city, phone: address.phone, isDefault: true }] });
+    async function placeOrder() {
+        if (step !== 3 || placing) return;
+        const address = {
+            name: document.getElementById("fullName").value.trim(),
+            phone: document.getElementById("phone").value.trim(),
+            street: document.getElementById("street").value.trim(),
+            city: document.getElementById("city").value.trim()
+        };
+        placing = true;
+        try {
+            // The server recalculates prices, stock, shipping, tax and coupon itself.
+            // The demo card number is checked in the browser only and is never sent.
+            const result = await Api.checkout({
+                phone: address.phone,
+                street: address.street,
+                city: address.city,
+                delivery: delivery,
+                paymentMethod: payment,
+                couponCode: getCoupon() || null
+            });
+            removeCoupon();
+            await syncCartFromServer();           // the server emptied the cart
+            const order = toUiOrder(result.order, {
+                name: address.name, delivery: delivery,
+                discount: result.discount, shipping: result.shipping, tax: result.tax
+            });
+            refreshCounts();
+            document.getElementById("confirmDetails").innerHTML = orderDetailsHtml(order);
+            showStep(4);
+        } catch (err) {
+            showToast(err.message || "Could not place the order", "danger");
+            if (err.status === 400 || err.status === 409) setTimeout(function () { location.href = "/Cart/Index"; }, 1500);
+        } finally {
+            placing = false;
+        }
     }
-    refreshCounts();
-    document.getElementById("confirmDetails").innerHTML = orderDetailsHtml(order);
-    showStep(4);
-  }
 
   document.getElementById("cardForm").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -129,4 +148,4 @@ function startCheckout() {
   showStep(1);
 }
 
-if (requireLogin()) startCheckout();
+if (requireLogin()) TX_CART_READY.then(startCheckout);
