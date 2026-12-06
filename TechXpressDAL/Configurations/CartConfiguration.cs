@@ -19,7 +19,7 @@ namespace TechXpressDAL.Configurations
             builder.HasOne(c => c.Product).WithMany()
                    .HasForeignKey(c => c.ProductId)
                    .OnDelete(DeleteBehavior.Restrict);
-            // TODO: FK إلى Users بعد ما يوسف يرفع الـ User Entity
+            builder.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

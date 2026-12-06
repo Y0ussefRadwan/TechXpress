@@ -19,7 +19,7 @@ namespace TechXpressDAL.Configurations
             builder.Property(o => o.PhoneNumber).IsRequired().HasMaxLength(20);
 
             builder.HasIndex(o => o.UserId);
-            // TODO: FK إلى Users بعد ما يوسف يرفع الـ User Entity
+            builder.HasOne<User>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

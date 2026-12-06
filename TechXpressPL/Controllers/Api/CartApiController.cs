@@ -1,9 +1,12 @@
-﻿using System.Security.Claims;
+﻿using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using TechXpressBLL.Interfaces;
 
 namespace TechXpressPL.Controllers.Api
 {
+    [Authorize]
+
     [Route("api/cart")]
     public class CartApiController : ApiControllerBase
     {
@@ -13,17 +16,11 @@ namespace TechXpressPL.Controllers.Api
         public record AddItemRequest(int ProductId, int Quantity);
         public record UpdateQuantityRequest(int Quantity);
 
-        // مؤقت لحد ما Auth يوسف ينزل: في الـ Debug بس بنستخدم مستخدم تجريبي رقم 1.
-        // TODO: امسح الـ #if DEBUG وحط [Authorize] بعد ما الـ Auth يتدمج.
+        
         private int? CurrentUserId()
         {
             var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (int.TryParse(claim, out var id)) return id;
-#if DEBUG
-            return 1;
-#else
-            return null;
-#endif
+            return int.TryParse(claim, out var id) ? id : null;
         }
 
         [HttpGet]
