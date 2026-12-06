@@ -1,3 +1,4 @@
+@model TechXpressBLL.DTOs.Admin.DashboardStatsDto
 @{
     ViewData["Title"] = "Admin - TechXpress";
     ViewData["Description"] = "TechXpress admin panel for products, orders, customers and stock.";
@@ -112,7 +113,9 @@
                     <div class="col-6 col-lg-3">
                         <div class="tx-card">
                             <small class="text-muted">Revenue</small>
-                            <div id="kpiRevenue" class="fs-3 fw-bold"></div>
+                            <div id="kpiRevenue" class="fs-3 fw-bold">
+								@Model.TotalSales.ToString("C")
+                            </div>
                         </div>
                     </div>
 
@@ -120,7 +123,9 @@
                     <div class="col-6 col-lg-3">
                         <div class="tx-card">
                             <small class="text-muted">Orders</small>
-                            <div id="kpiOrders" class="fs-3 fw-bold"></div>
+                            <div id="kpiOrders" class="fs-3 fw-bold">
+								@Model.TotalOrders
+                            </div>
                         </div>
                     </div>
 
@@ -128,7 +133,9 @@
                     <div class="col-6 col-lg-3">
                         <div class="tx-card">
                             <small class="text-muted">Customers</small>
-                            <div id="kpiCustomers" class="fs-3 fw-bold"></div>
+                            <div id="kpiCustomers" class="fs-3 fw-bold">
+                                @Model.TotalUsers
+                            </div>
                         </div>
                     </div>
 
@@ -138,7 +145,9 @@
 
                             <small class="text-muted">Low stock</small>
 
-                            <div id="kpiLow" class="fs-3 fw-bold"></div>
+                            <div id="kpiLow" class="fs-3 fw-bold">
+                                @Model.LowStockProducts
+                            </div>
 
                             <small class="text-danger">
                                 Needs attention
@@ -179,7 +188,28 @@
                             <h6>Recent orders</h6>
 
                             <!-- Recent orders loaded dynamically -->
-                            <div id="recentOrders"></div>
+                            <div id="recentOrders">
+								@if (Model.RecentOrders != null && Model.RecentOrders.Any())
+								{
+                                    foreach (var order in Model.RecentOrders)
+                                    {
+                                        <div class="border-bottom py-2">
+                                            <strong>Order #@order.OrderId</strong>
+                                            <div>@order.CustomerName</div>
+                                            <small class="text-muted">
+                                                @order.OrderDate.ToString("dd MMM yyyy")
+                                            </small>
+                                            <div>@order.TotalAmount.ToString("C")</div>
+                                            <span class="badge bg-secondary">@order.Status</span>
+                                        </div>
+                                    }
+								}
+								else
+								{
+									<p class="text-muted mb-0">No recent orders.</p>
+								}
+								
+                            </div>
 
                         </div>
 
@@ -401,7 +431,28 @@
                         </thead>
 
                         <!-- Stock data loaded dynamically -->
-                        <tbody id="stockBody"></tbody>
+                        <tbody id="stockBody">
+							@foreach (var product in Model.LowStockProductsList)
+							{
+								<tr>
+									<td>@product.ProductName</td>
+									<td>
+										@if (product.StockQuantity <= 5)
+										{
+											<span class="badge bg-danger">Low</span>
+										}
+										
+									</td>
+									<td>@product.StockQuantity</td>
+									<td>
+										<button class="btn btn-sm btn-outline-primary"
+												onclick="editStock(@product.ProductId)">
+											Edit
+										</button>
+									</td>
+								</tr>
+							}
+                        </tbody>
 
                     </table>
 

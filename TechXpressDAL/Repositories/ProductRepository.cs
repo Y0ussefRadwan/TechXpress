@@ -192,5 +192,20 @@ namespace TechXpressDAL.Repositories
         public async Task AddAsync(Product product) => await _db.Products.AddAsync(product);
 
         public Task SaveChangesAsync() => _db.SaveChangesAsync();
+
+        public Task<int> GetTotalProductsCountAsync()
+        {
+            return _db.Products.AsNoTracking().CountAsync(p => p.IsActive);
+        }
+
+        public Task<List<Product>> GetLowStockProductsAsync(int threshold)
+        {
+            return _db.Products
+                .AsNoTracking()
+                .Where(p => p.StockQuantity < threshold && p.IsActive)
+                .OrderBy(p => p.StockQuantity)
+                .ThenBy(p => p.Name)
+                .ToListAsync();
+        }
     }
 }

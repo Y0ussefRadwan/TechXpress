@@ -10,6 +10,7 @@ namespace TechXpressBLL.Extensions
         {
             services.AddScoped<IProductService, ProductService>();
             services.AddScoped<ICategoryService, CategoryService>();
+            services.AddScoped<IAdminService, AdminService>();
             return services;
         }
     }

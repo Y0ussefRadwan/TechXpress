@@ -15,6 +15,8 @@ namespace TechXpressDAL.Repositories.Interfaces
         Task<StockUpdateResult> TryDecreaseStockAsync(IReadOnlyCollection<StockChange> changes);
         Task<StockUpdateResult> IncreaseStockAsync(IReadOnlyCollection<StockChange> changes);
 
+        Task<int> GetTotalProductsCountAsync();
+        Task<List<Product>> GetLowStockProductsAsync(int threshold);
         Task AddAsync(Product product);
         Task SaveChangesAsync();
     }
