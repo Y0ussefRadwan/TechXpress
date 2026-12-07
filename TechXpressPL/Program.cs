@@ -24,7 +24,9 @@ namespace TechXpressPL
 
             builder.Services
                 .AddTechXpressDataAccess(connectionString)
-                .AddTechXpressBusinessLogic();
+                .AddTechXpressBusinessLogic()
+                .AddCartOrdersDataAccess()
+                .AddCartOrdersBusinessLogic();
 
             // Cookie Authentication (Youssef). Roles come from the Users/Roles/UserRoles tables.
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
