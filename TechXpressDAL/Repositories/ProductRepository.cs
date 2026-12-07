@@ -84,8 +84,8 @@ namespace TechXpressDAL.Repositories
         public Task<List<BrandCount>> GetBrandCountsAsync(ProductFilter filter) =>
             ApplyFilter(filter, applyBrands: false, applyPrice: false)
                 .GroupBy(p => p.Brand)
+                .OrderBy(g => g.Key)
                 .Select(g => new BrandCount(g.Key, g.Count()))
-                .OrderBy(b => b.Brand)
                 .ToListAsync();
 
         public async Task<decimal> GetMaxPriceAsync(ProductFilter filter)

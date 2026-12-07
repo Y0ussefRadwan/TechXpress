@@ -41,53 +41,13 @@ const SEED_USERS = [
   { name: "Omar Hassan",    email: "omar@example.com",     password: "123456",   role: "customer", phone: "01222222222", addresses: [] }
 ];
 
-function daysAgo(n) { return new Date(Date.now() - n * 86400000).toISOString(); }
-
-function seedOrder(no, email, items, status, days, payment) {
-  const lines = items.map(function (i) {
-    const p = typeof IMPORTED_PRODUCTS === "undefined" ? null : IMPORTED_PRODUCTS[i[0]];
-    return p ? { id: p.id, name: p.name, icon: p.icon, price: p.price, qty: i[1] } : null;
-  }).filter(Boolean);
-  if (!lines.length) return null;
-  const sub = lines.reduce(function (s, l) { return s + l.price * l.qty; }, 0);
-  const t = calcTotals(lines, "", 15);
-  return { id: "TX-" + no, email: email, items: lines, subtotal: sub, discount: 0, shipping: 15, tax: t.tax, total: t.total,
-           status: status, date: daysAgo(days), payment: payment, delivery: "express",
-           address: { name: "Customer", phone: "01000000000", street: "12 Nile St", city: "Cairo, Egypt" } };
-}
-
 function initDB() {
   initBase();
-  mergeImportedProducts();
-}
-
-/* Adds the cleaned dataset (js/imported-products.js) once, even on browsers that were already seeded.
-   When the real backend exists, delete this function and the script tag: the data lives in SQL Server. */
-function mergeImportedProducts() {
-  const list = getProducts().filter(function (p) { return p.id < 1 || p.id > 13; });
-  if (typeof IMPORTED_PRODUCTS === "undefined" || DB.read("tx_imported_v1", false)) {
-    DB.write("tx_products", list);
-    return;
-  }
-  const have = new Set(list.map(function (p) { return p.id; }));
-  IMPORTED_PRODUCTS.forEach(function (p) { if (!have.has(p.id)) list.push(p); });
-  DB.write("tx_products", list);
-  DB.write("tx_imported_v1", true);
 }
 
 function initBase() {
   if (DB.read("tx_seeded_v1", false)) return;
   DB.write("tx_users", SEED_USERS);
-  DB.write("tx_orders", [
-    seedOrder(1042, "user@techxpress.com", [[1, 1], [4, 2]], "Shipped", 11, "card"),
-    seedOrder(1031, "user@techxpress.com", [[4, 1]], "Delivered", 29, "card"),
-    seedOrder(1019, "user@techxpress.com", [[5, 1]], "Cancelled", 50, "cash"),
-    seedOrder(1040, "sara@example.com", [[2, 1]], "Processing", 2, "card"),
-    seedOrder(1035, "omar@example.com", [[7, 1], [12, 2]], "Delivered", 20, "cash"),
-    seedOrder(1030, "omar@example.com", [[9, 1]], "Delivered", 55, "card"),
-    seedOrder(1025, "sara@example.com", [[10, 1]], "Delivered", 85, "card"),
-    seedOrder(1020, "sara@example.com", [[6, 1], [13, 1]], "Delivered", 120, "card")
-  ].filter(Boolean));
   DB.write("tx_seeded_v1", true);
 }
 

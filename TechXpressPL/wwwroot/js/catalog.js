@@ -12,6 +12,7 @@ let categoryId = null;     // resolved from ?cat=Name
 let maxLimit = 100;        // price slider upper limit (comes from the API facets)
 let staticEmpty = null;    // message when the page can never have products (deals / unknown category)
 let requestId = 0;         // ignores answers of older requests when the user clicks fast
+let catalogLoadId = 0;
 
 const grid = document.getElementById("productGrid");
 const range = document.getElementById("priceRange");
@@ -136,7 +137,7 @@ function renderPagination(pages) {
 
 /* ---------- load products from the API ---------- */
 async function render() {
-  if (staticEmpty) { showEmpty(staticEmpty); return; }
+  if (staticEmpty) { showEmpty(staticEmpty); return true; }
 
   const myRequest = ++requestId;
   setBusy(true);
@@ -145,10 +146,10 @@ async function render() {
   try {
     data = await Api.getProducts(currentParams());
   } catch (e) {
-    if (myRequest === requestId) showError();
-    return;
+    if (myRequest === requestId) console.warn("Could not load catalog products.", e);
+    return false;
   }
-  if (myRequest !== requestId) return;   // a newer request is already running
+  if (myRequest !== requestId) return true;   // a newer request is already running
 
   const pages = Math.max(1, data.totalPages);
   if (currentPage > pages) {             // e.g. filters shrank the result set
@@ -166,6 +167,47 @@ async function render() {
   renderProducts(list, "productGrid", colClass);
   renderChips();
   renderPagination(pages);
+  return true;
+}
+
+async function loadCatalog() {
+  const loadId = ++catalogLoadId;
+  const retryDelays = [300, 900];
+  staticEmpty = null;
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+    setBusy(true);
+    try {
+      const categories = await Api.getCategories();
+      if (loadId !== catalogLoadId) return;
+      renderPills(categories);
+
+      categoryId = null;
+      if (categoryName) {
+        const match = categories.find(function (c) { return c.name.toLowerCase() === categoryName.toLowerCase(); });
+        if (!match) staticEmpty = "This category does not exist.";
+        else categoryId = match.id;
+      }
+      if (dealsOnly) staticEmpty = "No deals available right now.";
+
+      if (!staticEmpty) {
+        const facets = await Api.getFacets({ categoryId: categoryId, search: searchText });
+        if (loadId !== catalogLoadId) return;
+        renderFacets(facets);
+      }
+
+      if (await render()) return;
+      throw new Error("The product list request failed.");
+    } catch (e) {
+      if (loadId !== catalogLoadId) return;
+      console.warn("Catalog load attempt " + (attempt + 1) + " failed.", e);
+      if (attempt === retryDelays.length) {
+        showError();
+        return;
+      }
+      await new Promise(function (resolve) { setTimeout(resolve, retryDelays[attempt]); });
+    }
+  }
 }
 
 function clearFilters() {
@@ -195,7 +237,7 @@ document.getElementById("filterChips").addEventListener("click", function (e) {
   render();
 });
 grid.addEventListener("click", function (e) {
-  if (e.target.closest("#retryBtn")) render();
+  if (e.target.closest("#retryBtn")) loadCatalog();
 });
 range.addEventListener("input", function () { document.getElementById("priceLabel").textContent = range.value; });
 document.getElementById("brandFilters").addEventListener("change", function () { currentPage = 1; render(); });
@@ -220,23 +262,4 @@ document.getElementById("clearBtn").addEventListener("click", clearFilters);
 document.getElementById("clearBtn2").addEventListener("click", clearFilters);
 
 /* ---------- start ---------- */
-(async function init() {
-  setBusy(true);
-  try {
-    const categories = await Api.getCategories();
-    renderPills(categories);
-
-    if (categoryName) {
-      const match = categories.find(function (c) { return c.name.toLowerCase() === categoryName.toLowerCase(); });
-      if (!match) { staticEmpty = "This category does not exist."; }
-      else categoryId = match.id;
-    }
-    // The database has no "old price" yet, so there is nothing to list under Deals.
-    if (dealsOnly) staticEmpty = "No deals available right now.";
-
-    if (!staticEmpty) renderFacets(await Api.getFacets({ categoryId: categoryId, search: searchText }));
-    await render();
-  } catch (e) {
-    showError();
-  }
-})();
+loadCatalog();
