@@ -26,12 +26,14 @@ namespace TechXpressBLL.Services
         private readonly IOrderRepository _orders;
         private readonly ICartService _cart;
         private readonly IProductService _products;
+        private readonly IPaymentService _payments;
 
-        public OrderService(IOrderRepository orders, ICartService cart, IProductService products)
+        public OrderService(IOrderRepository orders, ICartService cart, IProductService products, IPaymentService payments)
         {
             _orders = orders;
             _cart = cart;
             _products = products;
+            _payments = payments;
         }
 
         // ================= customer =================
@@ -86,17 +88,7 @@ namespace TechXpressBLL.Services
                     UnitPrice = i.UnitPrice,
                     Quantity = i.Quantity
                 }).ToList(),
-                Payments =
-                {
-                    new Payment
-                    {
-                        PaymentMethod = method,
-                        Amount = total,
-                        Currency = "USD",
-                        PaymentStatus = method == "card" ? "Paid" : "Pending",
-                        CreatedAt = DateTime.UtcNow
-                    }
-                }
+                Payments = { _payments.CreateFor(method!, total) }
             };
 
             await _orders.AddAsync(order);
@@ -236,8 +228,7 @@ namespace TechXpressBLL.Services
             // Cash orders are paid when they are delivered.
             if (target == OrderStatus.Delivered)
             {
-                foreach (var payment in order.Payments.Where(p => p.PaymentStatus == "Pending"))
-                    payment.PaymentStatus = "Paid";
+                _payments.MarkPaidOnDelivery(order.Payments);
             }
 
             await _orders.SaveChangesAsync();
@@ -255,8 +246,7 @@ namespace TechXpressBLL.Services
             if (!restored.Success) return restored;
 
             order.Status = OrderStatus.Cancelled;
-            foreach (var payment in order.Payments)
-                payment.PaymentStatus = payment.PaymentStatus == "Paid" ? "Refunded" : "Cancelled";
+            _payments.SettleOnCancel(order.Payments);
 
             await _orders.SaveChangesAsync();
             await tx.CommitAsync();
