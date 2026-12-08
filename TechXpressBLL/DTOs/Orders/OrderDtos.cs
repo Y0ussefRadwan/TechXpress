@@ -44,4 +44,43 @@
         public decimal Shipping { get; set; }
         public decimal Tax { get; set; }
     }
+
+    // ---------- admin ----------
+
+    public class AdminOrderQueryDto
+    {
+        public string? Status { get; set; }   // Processing | Shipped | Delivered | Cancelled
+        public string? Search { get; set; }   // "TX-12", "12", customer name or email
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
+
+    public class AdminOrderListItemDto
+    {
+        public int Id { get; set; }
+        public string Code => "TX-" + Id;
+        public string CustomerName { get; set; } = "";
+        public string CustomerEmail { get; set; } = "";
+        public DateTime OrderDate { get; set; }
+        public string Status { get; set; } = "";
+        public decimal Total { get; set; }
+        public int ItemCount { get; set; }
+        public string PaymentMethod { get; set; } = "";
+        public string PaymentStatus { get; set; } = "";
+    }
+
+    public class AdminOrderPageDto
+    {
+        public List<AdminOrderListItemDto> Items { get; set; } = new();
+        public int TotalCount { get; set; }
+        public int Page { get; set; }
+        public int PageSize { get; set; }
+        public int TotalPages { get; set; }
+    }
+
+    public class AdminOrderDto : OrderDto
+    {
+        public string CustomerName { get; set; } = "";
+        public string CustomerEmail { get; set; } = "";
+    }
 }
