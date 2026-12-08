@@ -160,6 +160,7 @@ namespace TechXpressBLL.Services
             return new OrderDto
             {
                 Id = o.Id,
+                CustomerName = o.User.FullName,
                 Status = o.Status,
                 OrderDate = o.OrderDate,
                 Total = o.TotalAmount,
@@ -177,6 +178,102 @@ namespace TechXpressBLL.Services
                     Quantity = d.Quantity
                 }).ToList()
             };
+        }
+
+        // Admin: Get All Orders
+        public async Task<List<OrderDto>> GetAllOrdersAsync()
+        {
+            var orders = await _orders.GetAllAsync();
+
+            return orders.Select(ToDto).ToList();
+        }
+
+        // Admin: Get Any Order Details
+        public async Task<ServiceResult<OrderDto>> GetOrderDetailsAsync(
+            int orderId)
+        {
+            var order = await _orders.GetByIdAsync(orderId);
+
+            if (order == null)
+            {
+                return ServiceResult<OrderDto>.Fail(
+                    ServiceError.NotFound,
+                    "Order not found.");
+            }
+
+            return ServiceResult<OrderDto>.Ok(ToDto(order));
+        }
+
+        // Admin: Search Orders
+        public async Task<List<OrderDto>> SearchOrdersAsync(
+            string searchTerm)
+        {
+            var orders = await _orders.SearchAsync(searchTerm);
+
+            return orders.Select(ToDto).ToList();
+        }
+
+        // Admin: Update Order Status
+        public async Task<ServiceResult> UpdateOrderStatusAsync(
+            int orderId,
+            string newStatus)
+        {
+            if (string.IsNullOrWhiteSpace(newStatus))
+            {
+                return ServiceResult.Fail(
+                    ServiceError.Validation,
+                    "New status is required.");
+            }
+            var allowedStatuses = new[]
+            { OrderStatus.Processing,
+                OrderStatus.Shipped,
+                OrderStatus.Delivered,
+                OrderStatus.Cancelled 
+            };
+
+            if (!allowedStatuses.Contains(newStatus))
+            {
+                return ServiceResult.Fail(
+                    ServiceError.Validation,
+                    "Invalid order status.");
+            }
+
+            var order = await _orders.GetByIdForUpdateAsync(orderId);
+
+            if (order == null)
+            {
+                return ServiceResult.Fail(
+                    ServiceError.NotFound,
+                    "Order not found.");
+            }
+
+            if (order.Status == OrderStatus.Cancelled || order.Status == OrderStatus.Delivered)
+            {
+                return ServiceResult.Fail(
+                    ServiceError.Conflict,
+                    "this order cannot be updated because it is already cancelled or delivered.");
+            }
+
+            // valid transitions:
+            // Processing -> Shipped
+            // Shipped -> Delivered
+            // Processing -> Cancelled (handled above)
+
+            bool isValidTransition = (order.Status == OrderStatus.Processing && (newStatus == OrderStatus.Shipped || newStatus == OrderStatus.Cancelled)) ||
+                                     (order.Status == OrderStatus.Shipped && newStatus == OrderStatus.Delivered);
+
+            if (!isValidTransition)
+            {
+                return ServiceResult.Fail(
+                    ServiceError.Conflict,
+                    "This order cannot be updated to cancelled or processing because it is already shipped or delivered.");
+            }
+
+     
+
+            order.Status = newStatus;
+            await _orders.SaveChangesAsync();
+            return ServiceResult.Ok();
         }
     }
 }

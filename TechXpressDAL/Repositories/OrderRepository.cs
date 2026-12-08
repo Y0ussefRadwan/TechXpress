@@ -19,11 +19,12 @@ namespace TechXpressDAL.Repositories
 
         private IQueryable<Order> WithDetails() =>
             _db.Set<Order>().AsNoTracking()
+                .Include(o => o.User)
                .Include(o => o.OrderDetails).ThenInclude(d => d.Product)
                .Include(o => o.Payments);
 
         public Task<List<Order>> GetByUserAsync(int userId) =>
-            WithDetails().Where(o => o.UserId == userId)
+            WithDetails().Where(o => o.User.Id == userId)
                          .OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.Id)
                          .ToListAsync();
 
@@ -36,5 +37,41 @@ namespace TechXpressDAL.Repositories
                .Include(o => o.OrderDetails)
                .Include(o => o.Payments)
                .FirstOrDefaultAsync(o => o.Id == orderId);
+
+
+        public Task<List<Order>> GetAllAsync() =>
+
+            WithDetails()
+                .OrderByDescending(o => o.OrderDate)
+                .ThenByDescending(o => o.Id)
+                .ToListAsync();
+
+        public Task<List<Order>> SearchAsync(string searchTerm)
+        {
+            var query = WithDetails();
+
+            if (string.IsNullOrWhiteSpace(searchTerm))
+                return query
+                    .OrderByDescending(o => o.OrderDate)
+                    .ToListAsync();
+
+            searchTerm = searchTerm.Trim();
+
+            if (int.TryParse(searchTerm, out var orderId))
+            {
+                query = query.Where(o => o.Id == orderId);
+            }
+            else
+            {
+                query = query.Where(o =>
+                    o.PhoneNumber.Contains(searchTerm) ||
+                    o.ShippingCity.Contains(searchTerm) ||
+                    o.ShippingAddress.Contains(searchTerm));
+            }
+
+            return query
+                .OrderByDescending(o => o.OrderDate)
+                .ToListAsync();
+        }
     }
 }

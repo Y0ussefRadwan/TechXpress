@@ -14,6 +14,8 @@ async function startAdmin() {
 
     let adminProducts = [];
     let adminCategories = [];
+    let adminOrders = [];
+    let adminCustomers = [];
 
     // Helper for POST / PUT / PATCH requests to the Products API.
     async function sendApiRequest(url, method, data) {
@@ -133,6 +135,68 @@ async function startAdmin() {
             console.error(error);
             showToast("Failed to load categories", "danger");
         }
+    }
+
+    async function loadAdminOrders()
+    {
+        const response = await fetch("/api/orders/admin", {
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to load orders");
+        }
+
+        adminOrders = await response.json();
+    }
+
+    async function loadAdminCustomers() {
+        const response = await fetch("/Admin/GetCustomers", {
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to load customers");
+        }
+
+        adminCustomers = await response.json();
+    }
+
+    async function updateAdminOrderStatus(orderId, newStatus) {
+        const response = await fetch(
+            "/api/orders/admin/" + encodeURIComponent(orderId) + "/status",
+            {
+                method: "PATCH",
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ status: newStatus })
+            }
+        );
+
+        if (!response.ok) {
+            let message = "Failed to update order status";
+
+            try {
+                const error = await response.json();
+                message =
+                    error.message ||
+                    error.title ||
+                    error.detail ||
+                    message;
+            } catch (_) {
+                throw new Error("Failed to update order status");
+            }
+
+            throw new Error(message);
+        }
+
+        return true;
     }
 
     function loadCategoryDropdown() {
@@ -546,7 +610,6 @@ async function startAdmin() {
     /* ---------- orders ---------- */
 
     function renderOrdersTable() {
-        const users = getUsers();
         const statuses = [
             "Processing",
             "Shipped",
@@ -555,20 +618,13 @@ async function startAdmin() {
         ];
 
         document.getElementById("ordersBody").innerHTML =
-            getAllOrders().map(function (o) {
-                const u = users.find(function (x) {
-                    return x.email === o.email;
-                });
-
+            adminOrders.map(function (o) {
                 return '<tr><td><strong>#' + esc(o.id) +
                     '</strong></td><td>' +
-                    esc(u ? u.name : o.email) +
-                    '<br><small class="text-muted">' +
-                    esc(o.email) +
-                    '</small></td>' +
-                    '<td>' + fmtDate(o.date) + '</td>' +
-                    '<td>' + money(o.total) + '</td>' +
-                    '<td><select class="form-select form-select-sm status-select" data-id="' +
+                    esc(o.customerName || "Unknown") +
+                    '</td><td>' + fmtDate(o.orderDate) +
+                    '</td><td>' + money(o.total) +
+                    '</td><td><select class="form-select form-select-sm status-select" data-id="' +
                     esc(o.id) +
                     '" style="width:140px">' +
                     statuses.map(function (s) {
@@ -583,57 +639,120 @@ async function startAdmin() {
             }).join("");
     }
 
-    document.getElementById("ordersBody").addEventListener("change", function (e) {
-        if (!e.target.classList.contains("status-select")) return;
+    document.getElementById("ordersBody").addEventListener(
+        "change",
+        async function (e) {
+            if (!e.target.classList.contains("status-select")) return;
 
-        updateOrderStatus(e.target.dataset.id, e.target.value);
-        renderAll();
-        showToast("✓ Order status updated");
-    });
+            const select = e.target;
+            const id = select.dataset.id;
 
-    document.getElementById("ordersBody").addEventListener("click", function (e) {
-        const v = e.target.closest("[data-view]");
+            const order = adminOrders.find(function (o) {
+                return Number(o.id) === Number(id);
+            });
 
-        if (!v) return;
+            if (!order) return;
 
-        document.getElementById("orderModalBody").innerHTML =
-            orderDetailsHtml(getOrder(v.dataset.view));
+            const oldStatus = order.status;
+            const newStatus = select.value;
 
-        bootstrap.Modal.getOrCreateInstance(
-            document.getElementById("orderModal")
-        ).show();
-    });
+            if (oldStatus === newStatus) return;
+
+            select.disabled = true;
+
+            try {
+                await updateAdminOrderStatus(id, newStatus);
+
+                await loadAdminOrders();
+
+                renderOrdersTable();
+                showToast("Order status updated");
+
+            } catch (error) {
+                console.error(error);
+
+                select.value = oldStatus;
+
+                showToast(error.message, "danger");
+
+            } finally {
+                select.disabled = false;
+            }
+        }
+    );
+
+    document.getElementById("ordersBody").addEventListener(
+        "click",
+        async function (e) {
+            const v = e.target.closest("[data-view]");
+
+            if (!v) return;
+
+            const orderId = Number(v.dataset.view);
+
+            const order = adminOrders.find(function (o) {
+                return Number(o.id) === orderId;
+            });
+
+            if (!order) {
+                showToast("Order not found", "danger");
+                return;
+            }
+
+            const modalBody = document.getElementById("orderModalBody");
+
+            modalBody.innerHTML = `
+            <div class="mb-3">
+                <strong>Order ID:</strong> #${esc(order.id)}
+            </div>
+            <div class="mb-3">
+                <strong>Customer:</strong> ${esc(order.customerName || "Unknown")}
+            </div>
+            <div class="mb-3">
+                <strong>Order Date:</strong> ${fmtDate(order.orderDate)}
+            </div>
+            <div class="mb-3">
+                <strong>Status:</strong> ${esc(order.status)}
+            </div>
+            <div class="mb-3">
+                <strong>Total:</strong> ${money(order.total)}
+            </div>
+            <hr>
+            <h6>Order Items</h6>
+            ${Array.isArray(order.items) && order.items.length
+                    ? `<ul>
+                        ${order.items.map(function (item) {
+                        return `<li>
+                                ${esc(item.productName || item.name || "Product")}
+                                - Quantity: ${esc(item.quantity)}
+                            </li>`;
+                    }).join("")}
+                    </ul>`
+                    : "<p>No order items available.</p>"
+                }
+        `;
+
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById("orderModal")
+            ).show();
+        }
+    );
 
     /* ---------- customers ---------- */
 
     function renderCustomers() {
-        const orders = getAllOrders();
-
         document.getElementById("customersBody").innerHTML =
-            getUsers()
-                .filter(function (u) {
-                    return u.role === "customer";
-                })
-                .map(function (u) {
-                    const mine = orders.filter(function (o) {
-                        return o.email === u.email;
-                    });
+            adminCustomers.map(function (c) {
+                const u = getApiValue(c, "user", "User") || {};
 
-                    const spent = mine
-                        .filter(function (o) {
-                            return o.status !== "Cancelled";
-                        })
-                        .reduce(function (s, o) {
-                            return s + o.total;
-                        }, 0);
-
-                    return '<tr><td>' + esc(u.name) +
-                        '</td><td>' + esc(u.email) +
-                        '</td><td>' + esc(u.phone || "-") +
-                        '</td><td>' + mine.length +
-                        '</td><td>' + money(spent) +
-                        '</td></tr>';
-                }).join("");
+                return '<tr>' +
+                    '<td>' + esc(getApiValue(u, "fullName", "FullName") || "-") + '</td>' +
+                    '<td>' + esc(getApiValue(u, "email", "Email") || "-") + '</td>' +
+                    '<td>' + esc(getApiValue(u, "phoneNumber", "PhoneNumber") || "-") + '</td>' +
+                    '<td>' + (getApiValue(c, "orderCount", "OrderCount") || 0) + '</td>' +
+                    '<td>' + money(getApiValue(c, "totalSpent", "TotalSpent") || 0) + '</td>' +
+                    '</tr>';
+            }).join("");
     }
 
     /* ---------- stock ---------- */
@@ -720,7 +839,7 @@ async function startAdmin() {
     /* ---------- render all ---------- */
 
     function renderAll() {
-        renderDashboard();
+        
         renderProductsTable();
         renderCategoriesBrands();
         renderOrdersTable();
@@ -731,7 +850,10 @@ async function startAdmin() {
     // Load API products and categories before rendering.
     await Promise.all([
         loadAdminProducts(),
-        loadAdminCategories()
+        loadAdminCategories(),
+        loadAdminOrders(),
+        loadAdminCustomers()
+        
     ]);
 
     loadCategoryDropdown();

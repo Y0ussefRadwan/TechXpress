@@ -23,6 +23,7 @@
     public class OrderDto
     {
         public int Id { get; set; }
+        public string CustomerName { get; set; } = "";
         public string Code => "TX-" + Id;
         public string Status { get; set; } = "";
         public DateTime OrderDate { get; set; }
@@ -43,5 +44,10 @@
         public decimal Discount { get; set; }
         public decimal Shipping { get; set; }
         public decimal Tax { get; set; }
+    }
+
+    public class UpdateOrderStatusRequest
+    {
+        public string Status { get; set; } = string.Empty;
     }
 }

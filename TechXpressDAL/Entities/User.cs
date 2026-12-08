@@ -28,5 +28,7 @@ namespace TechXpressDAL.Entities
 
         public ICollection<UserRole> UserRoles { get; set; }
             = new List<UserRole>();
+
+        public ICollection<Order> Orders { get; set; } = new List<Order>();
     }
 }

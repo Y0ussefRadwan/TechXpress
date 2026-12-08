@@ -19,7 +19,10 @@ namespace TechXpressDAL.Configurations
             builder.Property(o => o.PhoneNumber).IsRequired().HasMaxLength(20);
 
             builder.HasIndex(o => o.UserId);
-            builder.HasOne<User>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne(o => o.User)
+                   .WithMany(u => u.Orders)
+                   .HasForeignKey(o => o.UserId)
+                   .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

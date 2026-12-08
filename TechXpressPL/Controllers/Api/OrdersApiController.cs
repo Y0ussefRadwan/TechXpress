@@ -56,5 +56,32 @@ namespace TechXpressPL.Controllers.Api
             var result = await _orders.CancelAsync(uid, id);
             return result.Success ? NoContent() : ToError(result);
         }
+
+        // GET /api/orders/admin
+        [HttpGet("admin")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAdminOrderForAdmin()
+        {
+            var orders = await _orders.GetAllOrdersAsync();
+            return Ok(orders);
+        }
+
+        // GET /api/orders/admin/5
+        [HttpGet("admin/{id:int}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAdminOrderDetails(int id)
+        {
+            var result = await _orders.GetOrderDetailsAsync(id);
+            return result.Success ? Ok(result.Data) : ToError(result);
+        }
+
+        // patch /api/orders/admin/5/status
+        [HttpPatch("admin/{id:int}/status")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateAdminOrderStatus(int id, [FromBody] UpdateOrderStatusRequest request)
+        {
+            var result = await _orders.UpdateOrderStatusAsync(id, request.Status);
+            return result.Success ? NoContent() : ToError(result);
+        }
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TechXpressBLL.Interfaces;
 using TechXpressBLL.DTOs.Products;
+using TechXpressBLL.DTOs.Admin;
 
 namespace TechXpressPL.Controllers
 {
@@ -41,6 +42,13 @@ namespace TechXpressPL.Controllers
         {
             var categories = await _categoryService.GetAllAsync();
             return Json(categories);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetCustomers()
+        {
+            var customers = await _adminService.GetCustomersAsync();
+            return Json(customers);
         }
     }
 }
