@@ -1,12 +1,13 @@
-﻿namespace TechXpressBLL.DTOs.Orders
+﻿
+namespace TechXpressBLL.DTOs.Orders
 {
     public class CheckoutRequestDto
     {
         public string Phone { get; set; } = "";
         public string Street { get; set; } = "";
         public string City { get; set; } = "";
-        public string Delivery { get; set; } = "standard";   // standard | express
-        public string PaymentMethod { get; set; } = "cash";  // card | cash
+        public string Delivery { get; set; } = "standard";
+        public string PaymentMethod { get; set; } = "cash";
         public string? CouponCode { get; set; }
     }
 
@@ -37,7 +38,6 @@
         public List<OrderItemDto> Items { get; set; } = new();
     }
 
-    // Returned only by checkout, because the database stores the total but not the breakdown.
     public class CheckoutResultDto
     {
         public OrderDto Order { get; set; } = new();
@@ -49,5 +49,43 @@
     public class UpdateOrderStatusRequest
     {
         public string Status { get; set; } = string.Empty;
+    }
+
+    // ADMIN DTOs
+
+    public class AdminOrderQueryDto
+    {
+        public string? Status { get; set; }
+        public string? Search { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
+
+    public class AdminOrderListItemDto
+    {
+        public int Id { get; set; }
+        public string Code => "TX-" + Id;
+        public string CustomerName { get; set; } = "";
+        public string CustomerEmail { get; set; } = "";
+        public DateTime OrderDate { get; set; }
+        public string Status { get; set; } = "";
+        public decimal Total { get; set; }
+        public int ItemCount { get; set; }
+        public string PaymentMethod { get; set; } = "";
+        public string PaymentStatus { get; set; } = "";
+    }
+
+    public class AdminOrderPageDto
+    {
+        public List<AdminOrderListItemDto> Items { get; set; } = new();
+        public int TotalCount { get; set; }
+        public int Page { get; set; }
+        public int PageSize { get; set; }
+        public int TotalPages { get; set; }
+    }
+
+    public class AdminOrderDto : OrderDto
+    {
+        public string CustomerEmail { get; set; } = "";
     }
 }

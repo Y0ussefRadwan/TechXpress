@@ -73,5 +73,54 @@ namespace TechXpressDAL.Repositories
                 .OrderByDescending(o => o.OrderDate)
                 .ToListAsync();
         }
+        public async Task<(List<OrderListRow> Rows, int Total)> SearchAsync(
+            string? status, string? search, int page, int pageSize)
+        {
+            var query =
+                from o in _db.Set<Order>().AsNoTracking()
+                join u in _db.Set<User>().AsNoTracking() on o.UserId equals u.Id
+                select new { o, u };
+
+            if (!string.IsNullOrWhiteSpace(status))
+                query = query.Where(x => x.o.Status == status);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                // "TX-12", "12", a customer name or an email
+                var digits = term.StartsWith("TX-", StringComparison.OrdinalIgnoreCase) ? term[3..] : term;
+                int? orderId = int.TryParse(digits, out var n) ? n : null;
+
+                query = query.Where(x => x.o.Id == orderId
+                                      || x.u.FullName.Contains(term)
+                                      || x.u.Email.Contains(term));
+            }
+
+            var total = await query.CountAsync();
+
+            var rows = await query
+                .OrderByDescending(x => x.o.OrderDate).ThenByDescending(x => x.o.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(x => new OrderListRow
+                {
+                    Id = x.o.Id,
+                    OrderDate = x.o.OrderDate,
+                    Status = x.o.Status,
+                    TotalAmount = x.o.TotalAmount,
+                    CustomerName = x.u.FullName,
+                    CustomerEmail = x.u.Email,
+                    ItemCount = x.o.OrderDetails.Sum(d => d.Quantity),
+                    PaymentMethod = x.o.Payments.OrderByDescending(p => p.Id)
+                                        .Select(p => p.PaymentMethod).FirstOrDefault() ?? "",
+                    PaymentStatus = x.o.Payments.OrderByDescending(p => p.Id)
+                                        .Select(p => p.PaymentStatus).FirstOrDefault() ?? ""
+                })
+                .ToListAsync();
+
+            return (rows, total);
+        }
+
+        public Task<User?> GetCustomerAsync(int userId) =>
+            _db.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
     }
 }
