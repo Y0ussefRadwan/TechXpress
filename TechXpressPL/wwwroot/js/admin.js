@@ -230,6 +230,13 @@ async function startAdmin() {
 
     /* ---------- dashboard ---------- */
 
+
+    /* ---------- dashboard ---------- */
+
+    function isRevenueOrder(order) {
+        return (order.status || "").trim().toLowerCase() === "delivered";
+    }
+
     function monthlyRevenue() {
         const months = [];
         const now = new Date();
@@ -249,20 +256,21 @@ async function startAdmin() {
             });
         }
 
-        getAllOrders()
-            .filter(function (o) {
-                return o.status !== "Cancelled";
-            })
+        adminOrders
+            .filter(isRevenueOrder)
             .forEach(function (o) {
-                const d = new Date(o.date);
+                const date = new Date(o.orderDate);
+                const total = Number(o.total) || 0;
 
-                const m = months.find(function (x) {
-                    return x.month === d.getMonth() &&
-                        x.year === d.getFullYear();
+                if (isNaN(date.getTime())) return;
+
+                const month = months.find(function (m) {
+                    return m.month === date.getMonth() &&
+                        m.year === date.getFullYear();
                 });
 
-                if (m) {
-                    m.total += o.total;
+                if (month) {
+                    month.total += total;
                 }
             });
 
@@ -270,29 +278,27 @@ async function startAdmin() {
     }
 
     function renderDashboard() {
-        const orders = getAllOrders();
+        // Calculate total revenue from API orders
+        const validOrders = adminOrders.filter(isRevenueOrder);
 
-        const revenue = orders
-            .filter(function (o) {
-                return o.status !== "Cancelled";
-            })
-            .reduce(function (s, o) {
-                return s + o.total;
-            }, 0);
+        const revenue = validOrders.reduce(function (sum, o) {
+            return sum + (Number(o.total) || 0);
+        }, 0);
 
         document.getElementById("kpiRevenue").textContent = money(revenue);
-        document.getElementById("kpiOrders").textContent = orders.length;
+
+        document.getElementById("kpiOrders").textContent =
+            adminOrders.length;
 
         document.getElementById("kpiCustomers").textContent =
-            getUsers().filter(function (u) {
-                return u.role === "customer";
-            }).length;
+            adminCustomers.length;
 
         document.getElementById("kpiLow").textContent =
             adminProducts.filter(function (p) {
                 return p.stock <= 5;
             }).length;
 
+        // Revenue chart
         const months = monthlyRevenue();
 
         const max = Math.max(
@@ -304,27 +310,45 @@ async function startAdmin() {
 
         document.getElementById("chartBars").innerHTML =
             months.map(function (m) {
-                return '<div class="flex-fill text-center d-flex flex-column justify-content-end" style="height:100%">' +
-                    '<small class="text-muted">' +
-                    (m.total ? money(m.total) : "") +
-                    '</small>' +
-                    '<div class="bar" style="height:' +
-                    Math.max(3, Math.round(m.total / max * 140)) +
-                    'px"></div>' +
-                    '<small>' + m.label + '</small>' +
-                    '</div>';
+                const height = m.total > 0
+                    ? Math.max(5, Math.round(m.total / max * 140))
+                    : 0;
+
+                return `
+                <div class="flex-fill text-center d-flex flex-column justify-content-end"
+                     style="height:100%; min-width:0">
+
+                    <small class="text-muted">
+                        ${m.total > 0 ? money(m.total) : ""}
+                    </small>
+
+                    <div class="bar mx-auto"
+                         style="height:${height}px; width:65%; min-height:${height > 0 ? 5 : 0}px">
+                    </div>
+
+                    <small>${m.label}</small>
+                </div>
+            `;
             }).join("");
 
-        document.getElementById("recentOrders").innerHTML =
-            orders.slice(0, 5).map(function (o) {
-                return '<div class="d-flex justify-content-between border-bottom py-2">' +
-                    '<div><strong>#' + esc(o.id) + '</strong><br>' +
-                    '<small class="text-muted">' + money(o.total) + '</small></div>' +
-                    '<span class="align-self-center">' +
-                    statusBadge(o.status) +
-                    '</span></div>';
+        // Recent orders
+            document.getElementById("recentOrders").innerHTML =
+                adminOrders.slice(0, 5).map(function (o) {
+
+                    return `
+                    <div class="border-bottom py-2">
+                        <strong>Order #${esc(o.id)}</strong>
+                        <div>${esc(o.customerName || "Unknown")}</div>
+                        <small class="text-muted">
+                            ${fmtDate(o.orderDate)}
+                        </small>
+                        <div>${money(o.total)}</div>
+                        ${statusBadge(o.status)}
+                    </div>
+            `;
             }).join("");
     }
+
 
     /* ---------- products ---------- */
 
@@ -839,7 +863,7 @@ async function startAdmin() {
     /* ---------- render all ---------- */
 
     function renderAll() {
-        
+        renderDashboard();
         renderProductsTable();
         renderCategoriesBrands();
         renderOrdersTable();
