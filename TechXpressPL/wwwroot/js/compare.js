@@ -20,16 +20,21 @@ async function renderCompare() {
       '<button class="btn btn-link p-0 align-baseline" type="button" id="retryCompare">Try again</button></div>';
     return;
   }
-  if (mine !== compareRequest) return;   // a newer render is running
-  cacheProducts(list);                   // temporary bridge for the Add to Cart buttons
+  if (mine !== compareRequest) return;
+  cacheProducts(list);
 
-  // products that no longer exist or were deactivated are dropped from the compare list
   const found = list.map(function (p) { return p.id; });
   ids.filter(function (id) { return !found.includes(id); }).forEach(function (id) { toggleCompare(id); });
   refreshCounts();
   if (list.length === 0) { renderCompare(); return; }
 
-  // all spec names used by the selected products
+  // --- لوجيك تحديد الأفضل (Highlight) ---
+  const prices = list.map(p => p.price);
+  const stocks = list.map(p => p.stock);
+  const minPrice = Math.min(...prices);
+  const maxStock = Math.max(...stocks);
+  // -------------------------------------
+
   const keys = [];
   list.forEach(function (p) { Object.keys(p.specs || {}).forEach(function (k) { if (!keys.includes(k)) keys.push(k); }); });
 
@@ -38,11 +43,26 @@ async function renderCompare() {
       '<a href="/Products/Details?id=' + p.id + '" class="text-reset text-decoration-none">' + esc(p.name) + '</a><br><small class="text-muted">' + esc(p.brand) + '</small></th>';
   }).join("") + '</tr></thead><tbody>';
 
-  html += '<tr><td class="text-muted text-start">Price</td>' + list.map(function (p) { return '<td><strong>' + money(p.price) + '</strong></td>'; }).join("") + '</tr>';
+  // Price Row (with Highlight)
+  html += '<tr><td class="text-muted text-start">Price</td>' + list.map(function (p) {
+    const isCheapest = p.price === minPrice;
+    const textClass = isCheapest ? 'text-success fw-bold' : 'fw-bold';
+    const badge = isCheapest && list.length > 1 ? ' <span class="badge text-bg-success ms-1" style="font-size:0.65rem">Best Price</span>' : '';
+    return '<td><span class="' + textClass + '">' + money(p.price) + '</span>' + badge + '</td>';
+  }).join("") + '</tr>';
+
+  // Specs Rows
   keys.forEach(function (k) {
     html += '<tr><td class="text-muted text-start">' + esc(k) + '</td>' + list.map(function (p) { return '<td>' + esc((p.specs || {})[k] || "-") + '</td>'; }).join("") + '</tr>';
   });
-  html += '<tr><td class="text-muted text-start">Availability</td>' + list.map(function (p) { return '<td>' + stockBadge(p) + '</td>'; }).join("") + '</tr>';
+
+  // Availability Row (with Highlight)
+  html += '<tr><td class="text-muted text-start">Availability</td>' + list.map(function (p) {
+    const isMaxStock = p.stock > 0 && p.stock === maxStock;
+    const badge = isMaxStock && list.length > 1 ? ' <span class="badge text-bg-info ms-1" style="font-size:0.65rem">Most Stock</span>' : '';
+    return '<td>' + stockBadge(p) + badge + '</td>';
+  }).join("") + '</tr>';
+
   html += '<tr><td></td>' + list.map(function (p) {
     return '<td>' + (p.stock > 0 ? '<button class="btn btn-primary btn-sm add-btn" data-id="' + p.id + '">Add to Cart</button>' : '<button class="btn btn-outline-secondary btn-sm" disabled>Unavailable</button>') + '</td>';
   }).join("") + '</tr></tbody></table>';

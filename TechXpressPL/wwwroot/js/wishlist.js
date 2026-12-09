@@ -11,10 +11,29 @@ function renderWishlist() {
 function onWishlistChange() { renderWishlist(); }
 
 document.getElementById("addAllBtn").addEventListener("click", function () {
-  let count = 0;
-  getWishlist().forEach(function (id) { if (addToCart(id, 1)) count++; });
+  let added = 0;
+  let skipped = 0;
+  const ids = getWishlist();
+
+  // محاولة إضافة كل منتج في المفضلة للسلة
+  ids.forEach(function (id) { 
+    if (addToCart(id, 1)) {
+      added++;
+    } else {
+      skipped++;
+    }
+  });
+
   refreshCounts();
-  showToast(count ? "✓ " + count + " items added to cart" : "Nothing in stock to add", count ? "success" : "warning");
+
+  // الرسالة الذكية بناءً على النتيجة
+  if (added > 0 && skipped > 0) {
+    showToast(`✓ Added ${added} item(s) to cart. (${skipped} out of stock).`, "warning");
+  } else if (added > 0) {
+    showToast(`✓ Added ${added} item(s) to cart.`, "success");
+  } else if (skipped > 0) {
+    showToast("Could not add items. All selected items are out of stock.", "danger");
+  }
 });
 
 if (requireLogin()) renderWishlist();
