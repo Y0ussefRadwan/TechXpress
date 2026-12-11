@@ -1,0 +1,104 @@
+@{
+    ViewData["Title"] = "Shopping Cart - TechXpress";
+    ViewData["Description"] = "Review items in your TechXpress cart, apply a coupon, and continue to checkout.";
+}
+
+<!-- Main shopping cart content -->
+<main id="main" class="container page-wrap">
+
+    <!-- Page title and dynamic items count -->
+    <h1 class="h3">
+        Shopping Cart
+        <small id="itemsCount" class="text-muted fs-6"></small>
+    </h1>
+
+    <div class="row g-3">
+
+        <!-- Cart items section -->
+        <div class="col-lg-8">
+            <div class="tx-card">
+
+                <!-- Cart items are rendered dynamically by cart.js -->
+                <div id="cartItems"></div>
+
+                <!-- Return to product catalog -->
+                <a asp-controller="Products" asp-action="Catalog" class="d-block mt-3">← Continue shopping</a>
+            </div>
+        </div>
+
+        <!-- Order summary section -->
+        <div class="col-lg-4">
+            <div class="tx-card order-summary">
+
+                <h2 class="h5">Order summary</h2>
+
+                <!-- Order price breakdown -->
+                <div class="row-line">
+                    <span>Subtotal</span>
+                    <span id="subtotal"></span>
+                </div>
+
+                <!-- Discount information (hidden by default) -->
+                <div id="discountRow" class="row-line text-success d-none">
+                    <span id="discountLabel">Discount</span>
+                    <span id="discount"></span>
+                </div>
+
+                <div class="row-line">
+                    <span>Shipping</span>
+                    <span id="shipping"></span>
+                </div>
+
+                <div class="row-line">
+                    <span>Tax</span>
+                    <span id="tax"></span>
+                </div>
+
+                <hr>
+
+                <!-- Final order total -->
+                <div class="row-line fw-bold fs-5">
+                    <span>Total</span>
+                    <span id="total"></span>
+                </div>
+
+                <!-- Coupon input and apply button -->
+                <div id="couponForm" class="input-group my-3">
+                    <label class="visually-hidden" for="couponInput">Coupon code</label>
+
+                    <input
+                        id="couponInput"
+                        class="form-control"
+                        placeholder="Coupon code (try TECH10)"
+                    >
+
+                    <button id="couponBtn" class="btn btn-outline-primary" type="button">
+                        Apply
+                    </button>
+                </div>
+
+                <!-- Applied coupon information -->
+                <div id="couponApplied" class="my-3 d-none">
+                    <span class="badge text-bg-success" id="couponName"></span>
+                    <a href="#" id="removeCoupon">remove</a>
+                </div>
+
+                <!-- Checkout button -->
+                <a id="checkoutBtn" asp-controller="Cart" asp-action="Checkout" class="btn btn-primary w-100">
+                    Proceed to checkout
+                </a>
+
+                <!-- Warning displayed when cart contains out-of-stock items -->
+                <small id="checkoutNote" class="text-danger d-none">
+                    Remove the out-of-stock items to continue.
+                </small>
+
+            </div>
+        </div>
+
+    </div>
+</main>
+
+@section Scripts {
+    <script src="~/js/cart.js"></script>
+}

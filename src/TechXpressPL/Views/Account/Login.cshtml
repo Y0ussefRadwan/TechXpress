@@ -1,0 +1,188 @@
+
+@model TechXpressPL.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Sign In - TechXpress";
+    ViewData["Description"] = "Sign in to TechXpress to track orders, save a wishlist and check out faster.";
+    ViewData["HideFooter"] = true;
+}
+
+<!-- Main login page -->
+<main class="auth-split login-page">
+
+    <div class="row g-0">
+
+        <!-- Left section: Welcome panel -->
+        <div class="col-md-6 login-left">
+
+            <div class="login-welcome">
+
+                <span class="login-kicker">WELCOME TO TECHXPRESS</span>
+
+                <h1 class="fw-bold">
+                    Welcome<br>
+                    to TechXpress.
+                </h1>
+
+                <p>
+                    Sign in to discover the latest tech, manage your orders,
+                    and keep your favorite products close.
+                </p>
+
+                <div class="login-benefits">
+
+                    <div class="login-benefit">
+                        <span class="login-benefit-icon">✓</span>
+                        <span>Track your orders anytime</span>
+                    </div>
+
+                    <div class="login-benefit">
+                        <span class="login-benefit-icon">✓</span>
+                        <span>Save products to your wishlist</span>
+                    </div>
+
+                    <div class="login-benefit">
+                        <span class="login-benefit-icon">✓</span>
+                        <span>Enjoy faster checkout</span>
+                    </div>
+
+                </div>
+
+                <div class="login-brand-note">
+                    <span>TechXpress</span>
+                    <small>Your technology, delivered.</small>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Right section: Login form -->
+        <div class="col-md-6 login-form-side">
+
+            <form
+                id="loginForm"
+                asp-controller="Account"
+                asp-action="Login"
+                method="post"
+                class="tx-card login-form-card"
+            >
+
+                @Html.AntiForgeryToken()
+
+                <!-- Form heading -->
+                <div class="login-form-heading">
+                    <span class="login-form-icon">↗</span>
+                    <h2>Sign In</h2>
+                    <p>Enter your account details to continue.</p>
+                </div>
+
+                <!-- Login error message -->
+                <div id="loginError" class="alert alert-danger py-2 d-none">
+                    Invalid email or password
+                </div>
+
+                <!-- Server-side validation errors -->
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- Email or Username input -->
+                <label class="form-label" for="loginEmail">
+                    Email Address or Username
+                </label>
+
+                <input
+                    asp-for="EmailOrUserName"
+                    id="loginEmail"
+                    type="text"
+                    class="form-control"
+                    placeholder="Email or Username"
+                    autocomplete="username"
+                >
+
+                <span asp-validation-for="EmailOrUserName"
+                      class="text-danger"></span>
+
+                <!-- Password input -->
+                <label class="form-label mt-3" for="loginPassword">
+                    Password
+                </label>
+
+                <div class="password-wrap">
+
+                    <input
+                        asp-for="Password"
+                        id="loginPassword"
+                        type="password"
+                        class="form-control"
+                        placeholder="••••••••"
+                        autocomplete="current-password"
+                    >
+
+                    <!-- Toggle password visibility -->
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-toggle-password="loginPassword"
+                        aria-label="Show password"
+                    >
+                        Show
+                    </button>
+
+                </div>
+
+                <span asp-validation-for="Password"
+                      class="text-danger"></span>
+
+                <!-- Remember Me -->
+                <div class="form-check mt-3">
+
+                    <input
+                        asp-for="RememberMe"
+                        class="form-check-input"
+                        id="rememberMe"
+                    >
+
+                    <label class="form-check-label" for="rememberMe">
+                        Remember me
+                    </label>
+
+                </div>
+
+                <!-- Forgot password link -->
+                <div class="text-end my-3">
+                    <a asp-controller="Account"
+                       asp-action="ForgotPassword">
+                        Forgot password?
+                    </a>
+                </div>
+
+                <!-- Submit login form -->
+                <button
+                    class="btn btn-primary w-100 login-submit"
+                    type="submit">
+                    Sign In
+                </button>
+
+                <!-- Registration link -->
+                <p class="text-center mt-4 mb-0 text-muted">
+                    New here?
+                    <a asp-controller="Account"
+                       asp-action="Register">
+                        Create account
+                    </a>
+                </p>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/login.js"></script>
+}

@@ -1,0 +1,178 @@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/login.js"></script>
+}
+@model TechXpressPL.ViewModels.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Create Account - TechXpress";
+    ViewData["Description"] = "Create a TechXpress account to order faster, save a wishlist and track every order.";
+    ViewData["HideFooter"] = true;
+}
+
+<main class="auth-split login-page">
+
+    <div class="row g-0">
+
+        <!-- Left section -->
+        <div class="col-md-6 login-left">
+
+            <div class="login-welcome">
+
+                <span class="login-kicker">WELCOME TO TECHXPRESS</span>
+
+                <h1 class="fw-bold">
+                    Join TechXpress.
+                </h1>
+
+                <p>
+                    Sign in to discover the latest tech, manage your orders,
+                    and keep your favorite products close.
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- Right section -->
+        <div class="col-md-6 login-form-side">
+
+            <form id="registerForm"
+                  asp-controller="Account"
+                  asp-action="Register"
+                  method="post"
+                  class="tx-card login-form-card"
+                  novalidate>
+
+                @Html.AntiForgeryToken()
+
+                <div class="login-form-heading">
+                    <div class="login-form-icon">✦</div>
+                    <h2>Create Account</h2>
+                    <p>Enter your details to get started.</p>
+                </div>
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-2">
+                </div>
+
+                <div id="registerError" class="alert alert-danger py-2 d-none"></div>
+
+                <!-- Full Name -->
+                <label class="form-label" for="regName">Full name</label>
+
+                <input
+                    asp-for="FullName"
+                    id="regName"
+                    class="form-control"
+                    autocomplete="name"
+                    placeholder="Enter your full name"
+                >
+
+                <span asp-validation-for="FullName"
+                      class="text-danger"></span>
+
+                <div class="invalid-feedback">
+                    Name is required
+                </div>
+
+                <!-- Email -->
+                <label class="form-label mt-3" for="regEmail">Email</label>
+
+                <input
+                    asp-for="Email"
+                    id="regEmail"
+                    type="email"
+                    class="form-control"
+                    autocomplete="email"
+                    placeholder="Enter your email"
+                >
+
+                <span asp-validation-for="Email"
+                      class="text-danger"></span>
+
+                <div class="invalid-feedback">
+                    Enter a valid email address
+                </div>
+
+                <!-- Password -->
+                <label class="form-label mt-3" for="regPassword">Password</label>
+
+                <div class="password-wrap">
+
+                    <input
+                        asp-for="Password"
+                        id="regPassword"
+                        type="password"
+                        class="form-control"
+                        autocomplete="new-password"
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-toggle-password="regPassword"
+                        aria-label="Show password"
+                    >
+                        Show
+                    </button>
+
+                    <div class="invalid-feedback">
+                        At least 6 characters
+                    </div>
+
+                </div>
+
+                <span asp-validation-for="Password"
+                      class="text-danger"></span>
+
+                <!-- Confirm Password -->
+                <label class="form-label mt-3" for="regConfirm">
+                    Confirm password
+                </label>
+
+                <div class="password-wrap">
+
+                    <input
+                        asp-for="ConfirmPassword"
+                        id="regConfirm"
+                        type="password"
+                        class="form-control"
+                        autocomplete="new-password"
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-toggle-password="regConfirm"
+                        aria-label="Show password"
+                    >
+                        Show
+                    </button>
+
+                    <div class="invalid-feedback">
+                        Passwords do not match
+                    </div>
+
+                </div>
+
+                <span asp-validation-for="ConfirmPassword"
+                      class="text-danger"></span>
+
+                <button class="btn btn-primary w-100 mt-3" type="submit">
+                    Create Account
+                </button>
+
+                <p class="text-center mt-3 mb-0 text-muted">
+                    Already have an account?
+                    <a asp-controller="Account" asp-action="Login">Sign in</a>
+                </p>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</main>
+
