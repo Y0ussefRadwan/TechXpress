@@ -1,0 +1,171 @@
+@{
+    ViewData["Title"] = "TechXpress — Premium electronics, delivered";
+    ViewData["Description"] = "Shop laptops, phones, audio, wearables and cameras at TechXpress. Fast delivery, a 2-year warranty, and support when you need it.";
+}
+
+<!-- Main page content -->
+<main id="main" class="container page-wrap">
+
+    <!-- ==================== Hero Section ==================== -->
+    <section class="hero mb-4">
+
+        <!-- Hero text and action buttons -->
+        <div class="hero-copy">
+
+            <span class="hero-kicker">TECH FOR EVERY DAY</span>
+
+            <h1 class="fw-bold mt-3">
+                Next-level tech.<br>
+                Delivered fast.
+            </h1>
+
+            <p class="mb-4">
+                Laptops, phones and audio from the brands you trust.
+            </p>
+
+            <!-- Navigation buttons -->
+            <div class="hero-actions">
+                <a asp-controller="Products" asp-action="Catalog" class="btn btn-primary btn-lg">
+                    Shop now
+                </a>
+
+                <a asp-controller="Products" asp-action="Catalog" asp-route-deals="1" class="btn btn-outline-light btn-lg">
+                    View deals
+                </a>
+            </div>
+
+        </div>
+
+        <!-- Hero decorative images -->
+        <div class="hero-visual" aria-hidden="true">
+            <div class="hero-orbit"></div>
+
+            <img src="~/assets/laptops.svg" alt="">
+            <img src="~/assets/phones.svg" alt="">
+            <img src="~/assets/audio.svg" alt="">
+        </div>
+
+    </section>
+
+
+    <!-- ==================== Categories Section ==================== -->
+    <section class="mb-4" aria-labelledby="shopByCategory">
+
+        <!-- Section title -->
+        <div class="section-head">
+            <h2 id="shopByCategory">Shop by category</h2>
+        </div>
+
+        <!-- Categories are loaded dynamically by JavaScript -->
+        <div id="categoryCards" class="row g-3 text-center"></div>
+
+    </section>
+
+
+    <!-- ==================== Featured Products Section ==================== -->
+    <section class="mb-4" aria-labelledby="featuredHeading">
+
+        <!-- Section title and catalog link -->
+        <div class="section-head">
+            <h2 id="featuredHeading">Featured products</h2>
+
+            <a asp-controller="Products" asp-action="Catalog">View all</a>
+        </div>
+
+        <!-- Featured products are loaded dynamically -->
+        <div id="featuredProducts" class="row g-3"></div>
+
+    </section>
+
+
+    <!-- ==================== Store Benefits Section ==================== -->
+    <section class="row g-3 mb-4 trust-grid" aria-label="Store benefits">
+
+        <!-- Delivery benefit -->
+        <div class="col-md-4">
+            <div class="tx-card">
+                <div class="trust-kicker">Delivery</div>
+
+                <strong>Free shipping</strong>
+                <br>
+
+                <small class="text-muted">
+                    On orders over $100
+                </small>
+            </div>
+        </div>
+
+        <!-- Warranty benefit -->
+        <div class="col-md-4">
+            <div class="tx-card">
+                <div class="trust-kicker">Coverage</div>
+
+                <strong>2-year warranty</strong>
+                <br>
+
+                <small class="text-muted">
+                    On all devices
+                </small>
+            </div>
+        </div>
+
+        <!-- Customer support benefit -->
+        <div class="col-md-4">
+            <div class="tx-card">
+                <div class="trust-kicker">Help</div>
+
+                <strong>24/7 support</strong>
+                <br>
+
+                <small class="text-muted">
+                    Chat and phone
+                </small>
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- ==================== Newsletter Section ==================== -->
+    <form id="newsletterForm"
+          class="newsletter-banner newsletter-row d-flex flex-wrap gap-3 align-items-center justify-content-between"
+          novalidate>
+
+        <!-- Newsletter description -->
+        <div>
+            <h2 class="h5 mb-1">Get deals first</h2>
+
+            <p class="mb-0 small" style="color:#c9d7ee">
+                Join the demo mailing list. Your preference is saved on this device.
+            </p>
+        </div>
+
+        <!-- Email input and subscription button -->
+        <div class="d-flex gap-2 flex-grow-1" style="max-width:420px">
+
+            <label class="visually-hidden" for="newsletterEmail">
+                Email address
+            </label>
+
+            <input
+                id="newsletterEmail"
+                type="email"
+                class="form-control"
+                placeholder="you@@email.com"
+                required
+                autocomplete="email"
+            >
+
+            <button class="btn btn-primary" type="submit">
+                Subscribe
+            </button>
+
+        </div>
+
+    </form>
+
+</main>
+
+@section Scripts {
+    <script src="~/js/home.js"></script>
+}

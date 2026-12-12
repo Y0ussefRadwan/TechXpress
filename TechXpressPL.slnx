@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="TechXpressBLL/TechXpressBLL.csproj" />
+  <Project Path="TechXpressDAL/TechXpressDAL.csproj" />
+  <Project Path="TechXpressPL/TechXpressPL.csproj" />
+  <Project Path="TechXpressTests/TechXpressTests.csproj" />
+</Solution>
